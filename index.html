@@ -122,9 +122,55 @@
       box-shadow: none;
     }
     .leaflet-tooltip.you-tooltip::before { display: none; }
+
+    .gate { display: none; }
+    html:not(.unlocked) .gate {
+      display: flex;
+      position: fixed;
+      inset: 0;
+      z-index: 4000;
+      background: var(--bg);
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .gate-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px 18px 18px;
+    }
+    .gate-card h1 { margin: 4px 0 0; font-size: 24px; }
+    .gate-card .lead { margin: 6px 0 16px; }
+    .gate-card .locate-btn { margin-top: 12px; }
+    #gateError { margin: 8px 0 0; }
   </style>
+
+  <script>
+    try {
+      if (sessionStorage.getItem("thisStopAccess") === "1") {
+        document.documentElement.classList.add("unlocked");
+      }
+    } catch (e) {}
+  </script>
 </head>
 <body>
+
+  <div id="gate" class="gate">
+    <div class="gate-card">
+      <div class="brand">This Stop · 呢個站</div>
+      <h1>Enter password</h1>
+      <p class="lead">Enter the password to continue · 輸入密碼後繼續</p>
+      <form id="gateForm">
+        <label for="gatePassword">Password · 密碼</label>
+        <input id="gatePassword" type="password" autocomplete="current-password" />
+        <p id="gateError" class="error" hidden></p>
+        <button type="submit" class="locate-btn">Continue · 繼續</button>
+      </form>
+    </div>
+  </div>
   <header>
     <div class="brand">This Stop · 呢個站</div>
     <h1>When is the next bus?</h1>
@@ -167,6 +213,42 @@
   </footer>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
+
+    const GATE_HASH = "93fe7c9ab680fbf099e0c0eac66c191fcf4f0ad9f2410f893694de43c030965e";
+
+    async function thisStopHexSha256(text) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf), function (b) {
+        return b.toString(16).padStart(2, "0");
+      }).join("");
+    }
+
+    (function setupGate() {
+      const form = document.getElementById("gateForm");
+      const input = document.getElementById("gatePassword");
+      const errorEl = document.getElementById("gateError");
+      if (!form || !input || !errorEl) return;
+      if (document.documentElement.classList.contains("unlocked")) return;
+
+      form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        errorEl.hidden = true;
+        errorEl.textContent = "";
+        const typed = String(input.value || "");
+        try {
+          const hex = await thisStopHexSha256(typed);
+          if (hex === GATE_HASH) {
+            document.documentElement.classList.add("unlocked");
+            try { sessionStorage.setItem("thisStopAccess", "1"); } catch (e) {}
+            input.value = "";
+            return;
+          }
+        } catch (err) {}
+        errorEl.hidden = false;
+        errorEl.textContent = "Wrong password · 密碼不正確";
+      });
+    })();
+
     const NEARBY_RADIUS_M = 350;
     const NEARBY_LIMIT = 5;
     const DEFAULTS = { op: "KMB", route: "1", bound: "O", serviceType: "1", stopId: "312CD2A987AA2773" };
