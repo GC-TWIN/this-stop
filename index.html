@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>This Stop · 呢個站</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #f6f3ee;
+      --ink: #1d2430;
+      --muted: #5b6573;
+      --card: #fffdf9;
+      --line: #e2ddd4;
+      --teal: #0f5f5b;
+      --teal-soft: #e6f3f2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    header { padding: 16px 16px 8px; }
+    .brand {
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    h1 { margin: 4px 0 0; font-size: 24px; }
+    .lead { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+    main { padding: 8px 16px 24px; display: grid; gap: 12px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    input, select, button { font: inherit; color: var(--ink); }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--card);
+    }
+    .suggestions, .directions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip, .ghost {
+      border: 1px solid var(--line);
+      background: var(--card);
+      border-radius: 999px;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+    .chip.active, .ghost.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: white;
+    }
+    .chip .op {
+      display: block;
+      font-size: 11px;
+      opacity: 0.8;
+      margin-top: 1px;
+    }
+    .chip.active .op { opacity: 0.9; }
+    .locate-btn {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--teal);
+      border-radius: 12px;
+      background: var(--teal);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .locate-btn:disabled { opacity: 0.7; cursor: wait; }
+    #map {
+      height: 42vh;
+      min-height: 220px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+    }
+    .etas { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+    .etas h2 { margin: 0 0 8px; font-size: 16px; }
+    .eta-group { padding: 8px 0 2px; border-top: 1px solid var(--line); }
+    .eta-group:first-of-type { border-top: 0; }
+    .eta-group-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 2px;
+    }
+    .route-no { font-size: 18px; margin-right: 6px; color: var(--teal); }
+    .eta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px solid var(--line);
+    }
+    .eta-group .eta:first-of-type { border-top: 0; }
+    .mins { font-weight: 700; color: var(--teal); white-space: nowrap; }
+    .remark { color: var(--muted); font-size: 12px; }
+    .note, .status, footer {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    footer { padding: 0 16px 28px; }
+    .error { color: #8b2e2e; }
+    .leaflet-tooltip.you-tooltip {
+      background: #1d4e89;
+      color: #fff;
+      border: 0;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      box-shadow: none;
+    }
+    .leaflet-tooltip.you-tooltip::before { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">This Stop · 呢個站</div>
+    <h1>When is the next bus?</h1>
+    <p class="lead">Search official KMB/LWB, Citybus, NLB and green minibus routes. Use your location to find nearby KMB/LWB, Citybus and NLB stops. The map pin is the stop, not a live bus position.</p>
+  </header>
+  <main>
+    <div>
+      <button type="button" id="locateBtn" class="locate-btn">Use my location · 使用我的位置</button>
+      <p id="locateStatus" class="status" style="margin:8px 0 0"></p>
+      <div id="nearbyStops" class="suggestions" style="margin-top:8px"></div>
+    </div>
+    <div>
+      <label for="routeInput">Route</label>
+      <input id="routeInput" placeholder="Type a route, e.g. 1 or K12" autocomplete="off" />
+      <div id="routeSuggestions" class="suggestions" style="margin-top:8px"></div>
+    </div>
+    <div>
+      <label>Direction</label>
+      <div id="directions" class="directions"></div>
+    </div>
+    <div>
+      <label for="stopSelect">Stop</label>
+      <select id="stopSelect" disabled>
+        <option value="">Choose a stop</option>
+      </select>
+    </div>
+    <div id="map"></div>
+    <p class="note">The map pin is the bus stop location from official open data, not the current GPS position of a bus. If you share your location, a separate labelled marker shows where you are.</p>
+    <section class="etas">
+      <h2 id="etaHeading">Arrival times</h2>
+      <p id="etaStatus" class="status">Choose a stop to see live times.</p>
+      <div id="etaList"></div>
+    </section>
+  </main>
+  <footer id="footerCredit">
+    Arrival times and stop locations come from official Transport Department open data on DATA.GOV.HK
+    (KMB/LWB, Citybus, New Lantao Bus, and green minibuses), Government of the Hong Kong SAR,
+    updated about once a minute. Map tiles © Esri.
+    This is not an official government or company app.
+  </footer>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const NEARBY_RADIUS_M = 350;
+    const NEARBY_LIMIT = 5;
+    const DEFAULTS = { op: "KMB", route: "1", bound: "O", serviceType: "1", stopId: "312CD2A987AA2773" };
+
+    const API = {
+      KMB: "https://data.etabus.gov.hk/v1/transport/kmb",
+      CTB: "https://rt.data.gov.hk/v2/transport/citybus",
+      NLB: "https://rt.data.gov.hk/v2/transport/nlb",
+      GMB: "https://data.etagmb.gov.hk"
+    };
+
+    const OP_LABEL = {
+      KMB: "KMB/LWB",
+      CTB: "Citybus",
+      NLB: "NLB",
+      GMB: "GMB"
+    };
+
+    const GMB_REGION_LABEL = {
+      HKI: "Hong Kong Island",
+      KLN: "Kowloon",
+      NT: "New Territories"
+    };
+
+    const routeInput = document.getElementById("routeInput");
+    const routeSuggestions = document.getElementById("routeSuggestions");
+    const directionsEl = document.getElementById("directions");
+    const stopSelect = document.getElementById("stopSelect");
+    const etaHeading = document.getElementById("etaHeading");
+    const etaStatus = document.getElementById("etaStatus");
+    const etaList = document.getElementById("etaList");
+    const locateBtn = document.getElementById("locateBtn");
+    const locateStatus = document.getElementById("locateStatus");
+    const nearbyStopsEl = document.getElementById("nearbyStops");
+
+    let routeCatalog = []; // searchable route entries
+    let selected = {
+      op: "",
+      route: "",
+      bound: "",
+      serviceType: "",
+      routeId: "",
+      routeSeq: "",
+      stopSeq: "",
+      region: "",
+      stopId: "",
+      stopName: "",
+      dest: ""
+    };
+    let etaMode = "route";
+    let map, stopMarker, userMarker, refreshTimer;
+    let userCoords = null;
+    let nearbyStops = [];
+
+    // Stop indexes for nearby search
+    let kmbStops = null;
+    let ctbStops = null; // {id,name,nameEn,lat,lng,routes:[{route,dir}]}
+    let nlbStops = null; // {id,name,nameEn,lat,lng,routeIds:[...], routeNos:{id:no}}
+    let ctbIndexPromise = null;
+    let nlbIndexPromise = null;
+    let loadErrors = [];
+
+    async function fetchJson(url) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Could not read official data");
+      return res.json();
+    }
+
+    function boundWord(bound) {
+      return bound === "I" ? "inbound" : "outbound";
+    }
+
+    function minutesLabel(etaIso) {
+      if (!etaIso) return { clock: "", text: "No time yet" };
+      const eta = new Date(etaIso);
+      if (Number.isNaN(eta.getTime())) return { clock: "", text: "No time yet" };
+      const mins = Math.floor((eta - new Date()) / 60000);
+      const clock = eta.toLocaleTimeString("en-HK", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Hong_Kong" });
+      let text;
+      if (mins < 0) text = "due or just left";
+      else if (mins < 1) text = "arriving now";
+      else text = "in " + mins + " min";
+      return { clock, text };
+    }
+
+    function nlbTimeToIso(value) {
+      if (!value) return null;
+      if (String(value).includes("T")) return value;
+      return String(value).trim().replace(" ", "T") + "+08:00";
+    }
+
+    function distanceMetres(lat1, lng1, lat2, lng2) {
+      const toRad = (deg) => deg * Math.PI / 180;
+      const r = 6371000;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return 2 * r * Math.asin(Math.min(1, Math.sqrt(a)));
+    }
+
+    function checkedAtLabel() {
+      return new Date().toLocaleTimeString("en-HK", {
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true, timeZone: "Asia/Hong_Kong"
+      });
+    }
+
+    function routeKey(entry) {
+      return [entry.op, entry.route, entry.region || "", entry.routeId || ""].join("|");
+    }
+
+    function suggestionKey(entry) {
+      // Group GMB by region+route code; KMB/CTB/NLB by op+route
+      if (entry.op === "GMB") return ["GMB", entry.region, entry.route].join("|");
+      if (entry.op === "NLB") return ["NLB", entry.route].join("|");
+      return [entry.op, entry.route].join("|");
+    }
+
+    function sameSelection(entry) {
+      if (!entry || selected.op !== entry.op || String(selected.route) !== String(entry.route)) return false;
+      if (entry.op === "GMB") return selected.region === entry.region;
+      return true;
+    }
+
+    function mapLimit(items, limit, worker) {
+      const out = new Array(items.length);
+      let i = 0;
+      return new Promise((resolve, reject) => {
+        if (!items.length) return resolve(out);
+        let active = 0;
+        let done = 0;
+        const next = () => {
+          while (active < limit && i < items.length) {
+            const idx = i++;
+            active++;
+            Promise.resolve()
+              .then(() => worker(items[idx], idx))
+              .then((value) => { out[idx] = value; })
+              .catch(reject)
+              .finally(() => {
+                active--;
+                done++;
+                if (done === items.length) resolve(out);
+                else next();
+              });
+          }
+        };
+        next();
+      });
+    }
+
+    async function loadKmbRoutes() {
+      const payload = await fetchJson(API.KMB + "/route");
+      const rows = payload.data || [];
+      return rows.map((item) => ({
+        op: "KMB",
+        route: String(item.route),
+        bound: item.bound,
+        serviceType: String(item.service_type),
+        orig_tc: item.orig_tc || item.orig_en || "",
+        orig_en: item.orig_en || "",
+        dest_tc: item.dest_tc || item.dest_en || "",
+        dest_en: item.dest_en || ""
+      }));
+    }
+
+    async function loadCtbRoutes() {
+      const payload = await fetchJson(API.CTB + "/route/CTB");
+      const rows = payload.data || [];
+      return rows.map((item) => ({
+        op: "CTB",
+        route: String(item.route),
+        bound: "O",
+        serviceType: "1",
+        orig_tc: item.orig_tc || item.orig_en || "",
+        orig_en: item.orig_en || "",
+        dest_tc: item.dest_tc || item.dest_en || "",
+        dest_en: item.dest_en || ""
+      }));
+    }
+
+    async function loadNlbRoutes() {
+      const payload = await fetchJson(API.NLB + "/route.php?action=list");
+      const rows = payload.routes || [];
+      return rows.map((item) => {
+        const name = item.routeName_c || item.routeName_e || "";
+        const parts = String(name).split(/\s*>\s*/);
+        return {
+          op: "NLB",
+          route: String(item.routeNo),
+          routeId: String(item.routeId),
+          bound: "",
+          serviceType: "1",
+          orig_tc: parts[0] || name,
+          orig_en: (item.routeName_e || "").split(/\s*>\s*/)[0] || "",
+          dest_tc: parts[1] || "",
+          dest_en: (item.routeName_e || "").split(/\s*>\s*/)[1] || "",
+          overnightRoute: item.overnightRoute,
+          specialRoute: item.specialRoute
+        };
+      });
+    }
+
+    async function loadGmbRouteCodes() {
+      const payload = await fetchJson(API.GMB + "/route");
+      const regions = (payload.data && payload.data.routes) || {};
+      const out = [];
+      Object.keys(regions).forEach((region) => {
+        (regions[region] || []).forEach((code) => {
+          out.push({
+            op: "GMB",
+            route: String(code),
+            region,
+            bound: "",
+            serviceType: "1",
+            orig_tc: "",
+            dest_tc: "",
+            labelExtra: GMB_REGION_LABEL[region] || region
+          });
+        });
+      });
+      return out;
+    }
+
+    function uniqueSuggestions(query) {
+      const q = query.trim().toUpperCase();
+      const opRank = { KMB: 0, CTB: 1, NLB: 2, GMB: 3 };
+      const seen = new Set();
+      const matched = [];
+      for (const item of routeCatalog) {
+        const r = String(item.route || "").toUpperCase();
+        if (q && !r.startsWith(q)) continue;
+        const key = suggestionKey(item);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        matched.push(item);
+      }
+      matched.sort((a, b) => {
+        const ra = String(a.route).toUpperCase();
+        const rb = String(b.route).toUpperCase();
+        if (ra !== rb) {
+          if (q && ra === q && rb !== q) return -1;
+          if (q && rb === q && ra !== q) return 1;
+          return ra.localeCompare(rb, "en", { numeric: true });
+        }
+        const oa = opRank[a.op] ?? 9;
+        const ob = opRank[b.op] ?? 9;
+        if (oa !== ob) return oa - ob;
+        return String(a.region || "").localeCompare(String(b.region || ""));
+      });
+      return matched.slice(0, 16);
+    }
+
+    function variantsForSuggestion(entry) {
+      if (entry.op === "GMB") {
+        return routeCatalog.filter((item) => item.op === "GMB" && item.region === entry.region && item.route === entry.route);
+      }
+      if (entry.op === "NLB") {
+        return routeCatalog.filter((item) => item.op === "NLB" && item.route === entry.route);
+      }
+      if (entry.op === "CTB") {
+        return routeCatalog.filter((item) => item.op === "CTB" && item.route === entry.route);
+      }
+      return routeCatalog.filter((item) => item.op === "KMB" && item.route === entry.route);
+    }
+
+    function renderSuggestions(entries) {
+      routeSuggestions.innerHTML = "";
+      entries.forEach((entry) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip" + (sameSelection(entry) && etaMode === "route" ? " active" : "");
+        const title = document.createElement("strong");
+        title.textContent = entry.route;
+        btn.appendChild(title);
+        const op = document.createElement("span");
+        op.className = "op";
+        op.textContent = entry.op === "GMB"
+          ? ("GMB · " + (GMB_REGION_LABEL[entry.region] || entry.region))
+          : OP_LABEL[entry.op];
+        btn.appendChild(op);
+        btn.addEventListener("click", () => chooseRouteEntry(entry));
+        routeSuggestions.appendChild(btn);
+      });
+    }
+
+    async function chooseRouteEntry(entry) {
+      etaMode = "route";
+      selected.op = entry.op;
+      selected.route = entry.route;
+      selected.region = entry.region || "";
+      routeInput.value = entry.route;
+      renderSuggestions(uniqueSuggestions(entry.route));
+      if (entry.op === "GMB") {
+        await loadGmbDirections(entry.region, entry.route);
+        return;
+      }
+      if (entry.op === "NLB") {
+        renderNlbDirections(entry.route);
+        const variants = variantsForSuggestion(entry);
+        if (variants[0]) await chooseDirection(variants[0]);
+        return;
+      }
+      if (entry.op === "CTB") {
+        renderCtbDirections(entry);
+        await chooseDirection(Object.assign({}, entry, { bound: "O" }));
+        return;
+      }
+      // KMB
+      const variants = variantsForSuggestion(entry);
+      renderKmbDirections(entry.route);
+      const preferred = variants.find((item) => item.bound === "O") || variants[0];
+      if (preferred) await chooseDirection(preferred);
+    }
+
+    function renderKmbDirections(route) {
+      directionsEl.innerHTML = "";
+      const variants = routeCatalog.filter((item) => item.op === "KMB" && item.route === route);
+      variants.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ghost" + (etaMode === "route" && selected.op === "KMB" && item.bound === selected.bound && String(item.serviceType) === String(selected.serviceType) ? " active" : "");
+        btn.textContent = (item.orig_tc || item.orig_en) + " → " + (item.dest_tc || item.dest_en);
+        btn.addEventListener("click", () => chooseDirection(item));
+        directionsEl.appendChild(btn);
+      });
+    }
+
+    function renderCtbDirections(entry) {
+      directionsEl.innerHTML = "";
+      [
+        { bound: "O", label: (entry.orig_tc || entry.orig_en) + " → " + (entry.dest_tc || entry.dest_en) },
+        { bound: "I", label: (entry.dest_tc || entry.dest_en) + " → " + (entry.orig_tc || entry.orig_en) }
+      ].forEach((dir) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const active = etaMode === "route" && selected.op === "CTB" && selected.route === entry.route && selected.bound === dir.bound;
+        btn.className = "ghost" + (active ? " active" : "");
+        btn.textContent = dir.label;
+        btn.addEventListener("click", () => chooseDirection(Object.assign({}, entry, { bound: dir.bound })));
+        directionsEl.appendChild(btn);
+      });
+    }
+
+    function renderNlbDirections(route) {
+      directionsEl.innerHTML = "";
+      const variants = routeCatalog.filter((item) => item.op === "NLB" && item.route === route);
+      variants.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const active = etaMode === "route" && selected.op === "NLB" && String(selected.routeId) === String(item.routeId);
+        btn.className = "ghost" + (active ? " active" : "");
+        btn.textContent = (item.orig_tc || item.orig_en) + " → " + (item.dest_tc || item.dest_en);
+        btn.addEventListener("click", () => chooseDirection(item));
+        directionsEl.appendChild(btn);
+      });
+    }
+
+    async function loadGmbDirections(region, route) {
+      directionsEl.innerHTML = "<span class='status'>Loading directions…</span>";
+      try {
+        const payload = await fetchJson(API.GMB + "/route/" + encodeURIComponent(region) + "/" + encodeURIComponent(route));
+        const variants = payload.data || [];
+        directionsEl.innerHTML = "";
+        if (!variants.length) {
+          directionsEl.textContent = "No official directions for this green minibus route.";
+          return;
+        }
+        const items = [];
+        variants.forEach((variant) => {
+          (variant.directions || []).forEach((dir) => {
+            const item = {
+              op: "GMB",
+              route,
+              region,
+              routeId: String(variant.route_id),
+              routeSeq: String(dir.route_seq),
+              serviceType: "1",
+              bound: String(dir.route_seq),
+              orig_tc: dir.orig_tc || dir.orig_en || "",
+              dest_tc: dir.dest_tc || dir.dest_en || "",
+              description: variant.description_tc || variant.description_en || ""
+            };
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "ghost";
+            btn.dataset.routeId = item.routeId;
+            btn.dataset.routeSeq = item.routeSeq;
+            btn.textContent = (item.orig_tc || "Start") + " → " + (item.dest_tc || "End") + (item.description && item.description !== "正常班次" && item.description !== "Normal Departure" ? " · " + item.description : "");
+            btn.addEventListener("click", () => chooseDirection(item));
+            directionsEl.appendChild(btn);
+            items.push(item);
+          });
+        });
+        if (items[0]) await chooseDirection(items[0]);
+      } catch (err) {
+        directionsEl.innerHTML = "";
+        etaStatus.textContent = err.message || "Could not load green minibus directions.";
+        etaStatus.classList.add("error");
+      }
+    }
+
+    async function chooseDirection(item) {
+      etaMode = "route";
+      selected.op = item.op;
+      selected.route = item.route;
+      selected.bound = item.bound || "";
+      selected.serviceType = String(item.serviceType || "1");
+      selected.routeId = item.routeId ? String(item.routeId) : "";
+      selected.routeSeq = item.routeSeq ? String(item.routeSeq) : "";
+      selected.region = item.region || "";
+      selected.dest = item.dest_tc || item.dest_en || "";
+      selected.stopSeq = "";
+      routeInput.value = item.route;
+      renderSuggestions(uniqueSuggestions(item.route));
+      if (item.op === "KMB") renderKmbDirections(item.route);
+      else if (item.op === "CTB") renderCtbDirections(item);
+      else if (item.op === "NLB") renderNlbDirections(item.route);
+      else if (item.op === "GMB") {
+        Array.from(directionsEl.querySelectorAll("button")).forEach((btn) => {
+          const active = selected.op === "GMB"
+            && String(btn.dataset.routeId) === String(selected.routeId)
+            && String(btn.dataset.routeSeq) === String(selected.routeSeq);
+          btn.classList.toggle("active", active);
+        });
+      }
+      await loadStopsForSelection();
+    }
+
+    async function loadStopsForSelection() {
+      stopSelect.disabled = true;
+      stopSelect.innerHTML = "<option>Loading stops…</option>";
+      try {
+        let stops = [];
+        if (selected.op === "KMB") stops = await loadKmbStopsForRoute();
+        else if (selected.op === "CTB") stops = await loadCtbStopsForRoute();
+        else if (selected.op === "NLB") stops = await loadNlbStopsForRoute();
+        else if (selected.op === "GMB") stops = await loadGmbStopsForRoute();
+        stopSelect.innerHTML = "";
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = "Choose a stop";
+        stopSelect.appendChild(placeholder);
+        stops.forEach((stop) => {
+          const opt = document.createElement("option");
+          opt.value = stop.id;
+          opt.textContent = stop.seq + ". " + stop.name;
+          opt.dataset.name = stop.name;
+          opt.dataset.lat = String(stop.lat);
+          opt.dataset.lng = String(stop.lng);
+          if (stop.stopSeq) opt.dataset.stopSeq = String(stop.stopSeq);
+          stopSelect.appendChild(opt);
+        });
+        stopSelect.disabled = false;
+        const preferred = stops.find((s) => s.id === selected.stopId)
+          || stops.find((s) => selected.op === "KMB" && s.id === DEFAULTS.stopId && selected.route === "1")
+          || stops[0];
+        if (preferred) {
+          stopSelect.value = preferred.id;
+          chooseStop(preferred.id);
+        }
+      } catch (err) {
+        stopSelect.innerHTML = "<option>Could not load stops</option>";
+        etaStatus.textContent = err.message || "Could not load stops.";
+        etaStatus.classList.add("error");
+      }
+    }
+
+    async function loadKmbStopsForRoute() {
+      const path = "/route-stop/" + encodeURIComponent(selected.route) + "/" + boundWord(selected.bound) + "/" + encodeURIComponent(selected.serviceType);
+      const payload = await fetchJson(API.KMB + path);
+      const rows = payload.data || [];
+      const stops = await mapLimit(rows, 8, async (row) => {
+        try {
+          const detail = await fetchJson(API.KMB + "/stop/" + row.stop);
+          const stop = detail.data || {};
+          return {
+            id: row.stop,
+            seq: Number(row.seq),
+            name: stop.name_tc || stop.name_en || row.stop,
+            nameEn: stop.name_en || "",
+            lat: parseFloat(stop.lat),
+            lng: parseFloat(stop.long)
+          };
+        } catch (err) {
+          return {
+            id: row.stop,
+            seq: Number(row.seq),
+            name: row.stop,
+            nameEn: "",
+            lat: NaN,
+            lng: NaN
+          };
+        }
+      });
+      return stops.filter(Boolean);
+    }
+
+    async function loadCtbStopsForRoute() {
+      const path = "/route-stop/CTB/" + encodeURIComponent(selected.route) + "/" + boundWord(selected.bound);
+      const payload = await fetchJson(API.CTB + path);
+      const rows = payload.data || [];
+      return mapLimit(rows, 8, async (row) => {
+        try {
+          const detail = await fetchJson(API.CTB + "/stop/" + row.stop);
+          const stop = detail.data || {};
+          return {
+            id: row.stop,
+            seq: Number(row.seq),
+            name: stop.name_tc || stop.name_en || row.stop,
+            nameEn: stop.name_en || "",
+            lat: parseFloat(stop.lat),
+            lng: parseFloat(stop.long)
+          };
+        } catch (err) {
+          return {
+            id: row.stop,
+            seq: Number(row.seq),
+            name: row.stop,
+            nameEn: "",
+            lat: NaN,
+            lng: NaN
+          };
+        }
+      });
+    }
+
+    async function loadNlbStopsForRoute() {
+      const payload = await fetchJson(API.NLB + "/stop.php?action=list&routeId=" + encodeURIComponent(selected.routeId));
+      const rows = payload.stops || [];
+      return rows.map((stop, index) => ({
+        id: String(stop.stopId),
+        seq: index + 1,
+        name: stop.stopName_c || stop.stopName_e || String(stop.stopId),
+        nameEn: stop.stopName_e || "",
+        lat: parseFloat(stop.latitude),
+        lng: parseFloat(stop.longitude)
+      }));
+    }
+
+    async function loadGmbStopsForRoute() {
+      const payload = await fetchJson(API.GMB + "/route-stop/" + encodeURIComponent(selected.routeId) + "/" + encodeURIComponent(selected.routeSeq));
+      const rows = (payload.data && payload.data.route_stops) || [];
+      return mapLimit(rows, 6, async (row) => {
+        try {
+          const detail = await fetchJson(API.GMB + "/stop/" + row.stop_id);
+          const coords = (((detail.data || {}).coordinates || {}).wgs84) || {};
+          return {
+            id: String(row.stop_id),
+            seq: Number(row.stop_seq),
+            stopSeq: Number(row.stop_seq),
+            name: row.name_tc || row.name_en || String(row.stop_id),
+            nameEn: row.name_en || "",
+            lat: parseFloat(coords.latitude),
+            lng: parseFloat(coords.longitude)
+          };
+        } catch (err) {
+          return {
+            id: String(row.stop_id),
+            seq: Number(row.stop_seq),
+            stopSeq: Number(row.stop_seq),
+            name: row.name_tc || row.name_en || String(row.stop_id),
+            nameEn: row.name_en || "",
+            lat: NaN,
+            lng: NaN
+          };
+        }
+      });
+    }
+
+    function chooseStop(stopId) {
+      const opt = stopSelect.selectedOptions[0];
+      if (!opt || !stopId) return;
+      etaMode = "route";
+      selected.stopId = stopId;
+      selected.stopName = opt.dataset.name || opt.textContent;
+      selected.stopSeq = opt.dataset.stopSeq || selected.stopSeq || "";
+      const lat = parseFloat(opt.dataset.lat);
+      const lng = parseFloat(opt.dataset.lng);
+      if (!Number.isNaN(lat) && !Number.isNaN(lng)) showStopOnMap(lat, lng, selected.stopName);
+      renderNearbyStops();
+      loadEtas();
+      startRefresh();
+    }
+
+    function ensureMap(lat, lng, zoom) {
+      if (!map) {
+        map = L.map("map").setView([lat, lng], zoom || 17);
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+          maxZoom: 19,
+          attribution: "Tiles &copy; Esri"
+        }).addTo(map);
+      }
+    }
+
+    function showUserOnMap() {
+      if (!userCoords || !map) return;
+      if (userMarker) map.removeLayer(userMarker);
+      userMarker = L.circleMarker([userCoords.lat, userCoords.lng], {
+        radius: 8,
+        color: "#ffffff",
+        weight: 3,
+        fillColor: "#1d4e89",
+        fillOpacity: 1
+      }).addTo(map);
+      userMarker.bindTooltip("You are here · 你在這裡", {
+        permanent: true,
+        direction: "bottom",
+        offset: [0, 8],
+        className: "you-tooltip"
+      });
+    }
+
+    function fitMapToMarkers(stopLat, stopLng) {
+      if (!map) return;
+      if (userCoords && !Number.isNaN(stopLat) && !Number.isNaN(stopLng)) {
+        const bounds = L.latLngBounds([
+          [userCoords.lat, userCoords.lng],
+          [stopLat, stopLng]
+        ]);
+        map.fitBounds(bounds, { padding: [36, 36], maxZoom: 18 });
+      } else if (!Number.isNaN(stopLat) && !Number.isNaN(stopLng)) {
+        map.setView([stopLat, stopLng], 17);
+      } else if (userCoords) {
+        map.setView([userCoords.lat, userCoords.lng], 17);
+      }
+      setTimeout(() => map.invalidateSize(), 200);
+    }
+
+    function showStopOnMap(lat, lng, name) {
+      ensureMap(lat, lng, 17);
+      if (stopMarker) map.removeLayer(stopMarker);
+      stopMarker = L.marker([lat, lng]).addTo(map).bindPopup(name).openPopup();
+      showUserOnMap();
+      fitMapToMarkers(lat, lng);
+    }
+
+    function appendEtaRow(parent, item) {
+      const remark = item.remark || "";
+      const label = minutesLabel(item.eta);
+      const row = document.createElement("div");
+      row.className = "eta";
+      const left = document.createElement("div");
+      const strong = document.createElement("strong");
+      strong.textContent = label.clock || "—";
+      left.appendChild(strong);
+      if (item.dest && etaMode === "route") left.appendChild(document.createTextNode(" to " + item.dest));
+      if (remark) {
+        const rmk = document.createElement("div");
+        rmk.className = "remark";
+        rmk.textContent = remark;
+        left.appendChild(rmk);
+      }
+      const mins = document.createElement("div");
+      mins.className = "mins";
+      mins.textContent = label.text;
+      row.appendChild(left);
+      row.appendChild(mins);
+      parent.appendChild(row);
+    }
+
+    function soonestEtaMs(rows) {
+      let best = Infinity;
+      rows.forEach((item) => {
+        if (!item.eta) return;
+        const t = new Date(item.eta).getTime();
+        if (!Number.isNaN(t)) best = Math.min(best, t);
+      });
+      return best;
+    }
+
+    function renderEtaGroups(groups) {
+      etaList.innerHTML = "";
+      groups.sort((a, b) => {
+        const d = soonestEtaMs(a.etas) - soonestEtaMs(b.etas);
+        if (d !== 0) return d;
+        return String(a.route || "").localeCompare(String(b.route || ""), "en", { numeric: true });
+      });
+      groups.forEach((group) => {
+        const wrap = document.createElement("div");
+        wrap.className = "eta-group";
+        const head = document.createElement("div");
+        head.className = "eta-group-head";
+        const title = document.createElement("div");
+        const routeNo = document.createElement("strong");
+        routeNo.className = "route-no";
+        routeNo.textContent = group.route || "";
+        title.appendChild(routeNo);
+        title.appendChild(document.createTextNode(" " + (group.opLabel || "") + (group.dest ? " to " + group.dest : "")));
+        if (group.sub) {
+          const extra = document.createElement("div");
+          extra.className = "remark";
+          extra.textContent = group.sub;
+          title.appendChild(extra);
+        }
+        head.appendChild(title);
+        if (group.follow) {
+          const useBtn = document.createElement("button");
+          useBtn.type = "button";
+          useBtn.className = "ghost";
+          useBtn.textContent = "Use this route";
+          useBtn.addEventListener("click", () => group.follow());
+          head.appendChild(useBtn);
+        }
+        wrap.appendChild(head);
+        group.etas.forEach((item) => appendEtaRow(wrap, item));
+        etaList.appendChild(wrap);
+      });
+    }
+
+    async function loadEtas() {
+      if (!selected.stopId || !selected.op) return;
+      if (etaMode === "stop") {
+        etaHeading.textContent = "Buses at " + (selected.stopName || "this stop") + " · " + (OP_LABEL[selected.op] || selected.op);
+      } else if (!selected.route) {
+        return;
+      } else {
+        etaHeading.textContent = (OP_LABEL[selected.op] || selected.op) + " " + selected.route + " at " + (selected.stopName || "this stop");
+      }
+      etaStatus.classList.remove("error");
+      try {
+        let groups = [];
+        if (etaMode === "stop") groups = await loadStopModeEtas();
+        else groups = await loadRouteModeEtas();
+        const checked = checkedAtLabel();
+        if (!groups.length || groups.every((g) => !g.etas.length)) {
+          etaList.innerHTML = "";
+          etaStatus.textContent = "No arrival estimates right now. Checked at " + checked + " Hong Kong time.";
+          return;
+        }
+        etaStatus.textContent = "Official estimates, checked at " + checked + " Hong Kong time. Refreshes every 60 seconds.";
+        renderEtaGroups(groups);
+      } catch (err) {
+        etaStatus.textContent = err.message || "Could not load arrival times.";
+        etaStatus.classList.add("error");
+      }
+    }
+
+    async function loadRouteModeEtas() {
+      if (selected.op === "KMB") {
+        const path = "/eta/" + selected.stopId + "/" + encodeURIComponent(selected.route) + "/" + encodeURIComponent(selected.serviceType);
+        const payload = await fetchJson(API.KMB + path);
+        const buses = payload.data || [];
+        return [{
+          route: selected.route,
+          opLabel: OP_LABEL.KMB,
+          dest: selected.dest,
+          etas: buses.map((item) => ({
+            eta: item.eta,
+            dest: item.dest_tc || item.dest_en || "",
+            remark: item.rmk_tc || item.rmk_en || ""
+          }))
+        }];
+      }
+      if (selected.op === "CTB") {
+        const payload = await fetchJson(API.CTB + "/eta/CTB/" + encodeURIComponent(selected.stopId) + "/" + encodeURIComponent(selected.route));
+        let buses = payload.data || [];
+        if (selected.bound) buses = buses.filter((item) => item.dir === selected.bound);
+        return [{
+          route: selected.route,
+          opLabel: OP_LABEL.CTB,
+          dest: selected.dest,
+          etas: buses.map((item) => ({
+            eta: item.eta,
+            dest: item.dest_tc || item.dest_en || "",
+            remark: item.rmk_tc || item.rmk_en || ""
+          }))
+        }];
+      }
+      if (selected.op === "NLB") {
+        const payload = await fetchJson(API.NLB + "/stop.php?action=estimatedArrivals&routeId=" + encodeURIComponent(selected.routeId) + "&stopId=" + encodeURIComponent(selected.stopId) + "&language=zh");
+        const buses = payload.estimatedArrivals || [];
+        return [{
+          route: selected.route,
+          opLabel: OP_LABEL.NLB,
+          dest: selected.dest,
+          etas: buses.map((item) => ({
+            eta: nlbTimeToIso(item.estimatedArrivalTime),
+            dest: selected.dest,
+            remark: item.routeVariantName || ""
+          }))
+        }];
+      }
+      if (selected.op === "GMB") {
+        const payload = await fetchJson(API.GMB + "/eta/route-stop/" + encodeURIComponent(selected.routeId) + "/" + encodeURIComponent(selected.routeSeq) + "/" + encodeURIComponent(selected.stopSeq || "1"));
+        const data = payload.data || {};
+        const buses = data.enabled === false ? [] : (data.eta || []);
+        return [{
+          route: selected.route,
+          opLabel: OP_LABEL.GMB,
+          dest: selected.dest,
+          sub: data.enabled === false ? (data.description_tc || data.description_en || "ETA unavailable") : "",
+          etas: buses.map((item) => ({
+            eta: item.timestamp,
+            dest: selected.dest,
+            remark: item.remarks_tc || item.remarks_en || ""
+          }))
+        }];
+      }
+      return [];
+    }
+
+    async function loadStopModeEtas() {
+      if (selected.op === "KMB") {
+        const payload = await fetchJson(API.KMB + "/stop-eta/" + encodeURIComponent(selected.stopId));
+        const buses = payload.data || [];
+        const map = new Map();
+        buses.forEach((item) => {
+          const key = [item.route, item.dir, item.service_type, item.dest_tc || item.dest_en || ""].join("|");
+          if (!map.has(key)) map.set(key, []);
+          map.get(key).push(item);
+        });
+        return Array.from(map.entries()).map(([key, rows]) => {
+          rows.sort((a, b) => Number(a.eta_seq || 0) - Number(b.eta_seq || 0));
+          const first = rows[0];
+          return {
+            route: first.route,
+            opLabel: OP_LABEL.KMB,
+            dest: first.dest_tc || first.dest_en || "",
+            sub: String(first.service_type) !== "1" ? ("Service type " + first.service_type) : "",
+            etas: rows.map((item) => ({
+              eta: item.eta,
+              dest: item.dest_tc || item.dest_en || "",
+              remark: item.rmk_tc || item.rmk_en || ""
+            })),
+            follow: () => followKmb(first.route, first.dir, first.service_type)
+          };
+        });
+      }
+      if (selected.op === "CTB") {
+        const stopMeta = (ctbStops || []).find((s) => s.id === selected.stopId);
+        const routeNos = stopMeta ? Array.from(new Set(stopMeta.routes.map((r) => r.route))) : [selected.route].filter(Boolean);
+        const groups = [];
+        await mapLimit(routeNos, 4, async (route) => {
+          const payload = await fetchJson(API.CTB + "/eta/CTB/" + encodeURIComponent(selected.stopId) + "/" + encodeURIComponent(route));
+          const buses = payload.data || [];
+          const byDir = new Map();
+          buses.forEach((item) => {
+            const key = [item.route, item.dir, item.dest_tc || item.dest_en || ""].join("|");
+            if (!byDir.has(key)) byDir.set(key, []);
+            byDir.get(key).push(item);
+          });
+          byDir.forEach((rows) => {
+            rows.sort((a, b) => Number(a.eta_seq || 0) - Number(b.eta_seq || 0));
+            const first = rows[0];
+            groups.push({
+              route: first.route,
+              opLabel: OP_LABEL.CTB,
+              dest: first.dest_tc || first.dest_en || "",
+              etas: rows.map((item) => ({
+                eta: item.eta,
+                dest: item.dest_tc || item.dest_en || "",
+                remark: item.rmk_tc || item.rmk_en || ""
+              })),
+              follow: () => followCtb(first.route, first.dir)
+            });
+          });
+        });
+        return groups;
+      }
+      if (selected.op === "NLB") {
+        const stopMeta = (nlbStops || []).find((s) => s.id === selected.stopId);
+        const routeIds = stopMeta ? stopMeta.routeIds.slice() : (selected.routeId ? [selected.routeId] : []);
+        const groups = [];
+        await mapLimit(routeIds, 4, async (routeId) => {
+          const meta = routeCatalog.find((r) => r.op === "NLB" && String(r.routeId) === String(routeId));
+          const payload = await fetchJson(API.NLB + "/stop.php?action=estimatedArrivals&routeId=" + encodeURIComponent(routeId) + "&stopId=" + encodeURIComponent(selected.stopId) + "&language=zh");
+          const buses = payload.estimatedArrivals || [];
+          if (!buses.length && !meta) return;
+          groups.push({
+            route: meta ? meta.route : String(routeId),
+            opLabel: OP_LABEL.NLB,
+            dest: meta ? (meta.dest_tc || meta.dest_en || "") : "",
+            etas: buses.map((item) => ({
+              eta: nlbTimeToIso(item.estimatedArrivalTime),
+              dest: meta ? (meta.dest_tc || "") : "",
+              remark: item.routeVariantName || ""
+            })),
+            follow: meta ? (() => chooseDirection(meta)) : null
+          });
+        });
+        return groups;
+      }
+      if (selected.op === "GMB") {
+        const payload = await fetchJson(API.GMB + "/eta/stop/" + encodeURIComponent(selected.stopId));
+        const rows = payload.data || [];
+        return rows.map((row) => {
+          const etas = row.enabled === false ? [] : (row.eta || []);
+          return {
+            route: selected.route || String(row.route_id),
+            opLabel: OP_LABEL.GMB,
+            dest: selected.dest || "",
+            sub: row.enabled === false ? (row.description_tc || row.description_en || "ETA unavailable") : ("Direction " + row.route_seq),
+            etas: etas.map((item) => ({
+              eta: item.timestamp,
+              remark: item.remarks_tc || item.remarks_en || ""
+            }))
+          };
+        });
+      }
+      return [];
+    }
+
+    async function followKmb(route, dir, serviceType) {
+      const item = routeCatalog.find((row) => row.op === "KMB" && row.route === String(route) && row.bound === dir && String(row.serviceType) === String(serviceType))
+        || routeCatalog.find((row) => row.op === "KMB" && row.route === String(route) && row.bound === dir)
+        || routeCatalog.find((row) => row.op === "KMB" && row.route === String(route));
+      if (item) await chooseDirection(item);
+    }
+
+    async function followCtb(route, dir) {
+      const entry = routeCatalog.find((row) => row.op === "CTB" && row.route === String(route));
+      if (entry) await chooseDirection(Object.assign({}, entry, { bound: dir || "O" }));
+    }
+
+    function startRefresh() {
+      if (refreshTimer) clearInterval(refreshTimer);
+      refreshTimer = setInterval(loadEtas, 60000);
+    }
+
+    function setLocateMessage(text, isError) {
+      locateStatus.textContent = text;
+      locateStatus.classList.toggle("error", !!isError);
+    }
+
+    async function ensureKmbStopIndex() {
+      if (kmbStops) return kmbStops;
+      const payload = await fetchJson(API.KMB + "/stop");
+      kmbStops = (payload.data || []).map((item) => ({
+        op: "KMB",
+        id: item.stop,
+        name: item.name_tc || item.name_en || item.stop,
+        nameEn: item.name_en || "",
+        lat: parseFloat(item.lat),
+        lng: parseFloat(item.long)
+      })).filter((stop) => !Number.isNaN(stop.lat) && !Number.isNaN(stop.lng));
+      return kmbStops;
+    }
+
+    function ensureCtbStopIndex() {
+      if (ctbStops) return Promise.resolve(ctbStops);
+      if (ctbIndexPromise) return ctbIndexPromise;
+      ctbIndexPromise = (async () => {
+        const routes = routeCatalog.filter((item) => item.op === "CTB");
+        const routeMap = new Map(); // stopId -> {routes:Set of route|dir, stub}
+        await mapLimit(routes, 10, async (item) => {
+          for (const direction of ["outbound", "inbound"]) {
+            try {
+              const payload = await fetchJson(API.CTB + "/route-stop/CTB/" + encodeURIComponent(item.route) + "/" + direction);
+              const dir = direction === "inbound" ? "I" : "O";
+              (payload.data || []).forEach((row) => {
+                if (!routeMap.has(row.stop)) routeMap.set(row.stop, { routes: [] });
+                routeMap.get(row.stop).routes.push({ route: item.route, dir });
+              });
+            } catch (err) {
+              // skip broken direction
+            }
+          }
+        });
+        const ids = Array.from(routeMap.keys());
+        const details = await mapLimit(ids, 12, async (stopId) => {
+          try {
+            const payload = await fetchJson(API.CTB + "/stop/" + stopId);
+            const stop = payload.data || {};
+            return {
+              op: "CTB",
+              id: stopId,
+              name: stop.name_tc || stop.name_en || stopId,
+              nameEn: stop.name_en || "",
+              lat: parseFloat(stop.lat),
+              lng: parseFloat(stop.long),
+              routes: routeMap.get(stopId).routes
+            };
+          } catch (err) {
+            return null;
+          }
+        });
+        ctbStops = details.filter((stop) => stop && !Number.isNaN(stop.lat) && !Number.isNaN(stop.lng));
+        return ctbStops;
+      })().catch((err) => {
+        ctbIndexPromise = null;
+        throw err;
+      });
+      return ctbIndexPromise;
+    }
+
+    function ensureNlbStopIndex() {
+      if (nlbStops) return Promise.resolve(nlbStops);
+      if (nlbIndexPromise) return nlbIndexPromise;
+      nlbIndexPromise = (async () => {
+        const routes = routeCatalog.filter((item) => item.op === "NLB");
+        const map = new Map();
+        await mapLimit(routes, 10, async (item) => {
+          const payload = await fetchJson(API.NLB + "/stop.php?action=list&routeId=" + encodeURIComponent(item.routeId));
+          (payload.stops || []).forEach((stop) => {
+            const id = String(stop.stopId);
+            if (!map.has(id)) {
+              map.set(id, {
+                op: "NLB",
+                id,
+                name: stop.stopName_c || stop.stopName_e || id,
+                nameEn: stop.stopName_e || "",
+                lat: parseFloat(stop.latitude),
+                lng: parseFloat(stop.longitude),
+                routeIds: []
+              });
+            }
+            const row = map.get(id);
+            if (!row.routeIds.includes(String(item.routeId))) row.routeIds.push(String(item.routeId));
+          });
+        });
+        nlbStops = Array.from(map.values()).filter((stop) => !Number.isNaN(stop.lat) && !Number.isNaN(stop.lng));
+        return nlbStops;
+      })().catch((err) => {
+        nlbIndexPromise = null;
+        throw err;
+      });
+      return nlbIndexPromise;
+    }
+
+    function findNearbyFromIndexes(lat, lng, lists) {
+      const all = [];
+      lists.forEach((list) => {
+        (list || []).forEach((stop) => {
+          const distance = distanceMetres(lat, lng, stop.lat, stop.lng);
+          if (distance <= NEARBY_RADIUS_M) all.push(Object.assign({}, stop, { distance }));
+        });
+      });
+      all.sort((a, b) => a.distance - b.distance);
+      return all.slice(0, NEARBY_LIMIT);
+    }
+
+    function renderNearbyStops() {
+      nearbyStopsEl.innerHTML = "";
+      nearbyStops.forEach((stop) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip" + (stop.id === selected.stopId && stop.op === selected.op && etaMode === "stop" ? " active" : "");
+        const title = document.createElement("strong");
+        title.textContent = stop.name;
+        btn.appendChild(title);
+        const op = document.createElement("span");
+        op.className = "op";
+        op.textContent = (OP_LABEL[stop.op] || stop.op) + " · " + Math.round(stop.distance) + " m";
+        btn.appendChild(op);
+        btn.addEventListener("click", () => chooseNearbyStop(stop));
+        nearbyStopsEl.appendChild(btn);
+      });
+    }
+
+    function chooseNearbyStop(stop) {
+      etaMode = "stop";
+      selected.op = stop.op;
+      selected.stopId = stop.id;
+      selected.stopName = stop.name;
+      selected.route = "";
+      selected.bound = "";
+      selected.serviceType = "1";
+      selected.routeId = stop.routeIds && stop.routeIds[0] ? stop.routeIds[0] : "";
+      selected.routeSeq = "";
+      selected.stopSeq = "";
+      selected.region = "";
+      selected.dest = "";
+      showStopOnMap(stop.lat, stop.lng, stop.name + " · " + (OP_LABEL[stop.op] || stop.op));
+      renderNearbyStops();
+      setLocateMessage("Showing arrival times for " + stop.name + " (" + (OP_LABEL[stop.op] || stop.op) + "). Choose another nearby stop if this is the wrong side of the road.");
+      loadEtas();
+      startRefresh();
+    }
+
+    function geolocationErrorMessage(error) {
+      if (!navigator.geolocation) {
+        return "This browser cannot read your location. You can still search a route and pick a stop.";
+      }
+      if (!window.isSecureContext) {
+        return "The browser cannot use your phone GPS here, because this page was not opened as an https webpage (opening it as a local file usually has the same problem). You will need an https webpage for the phone GPS to work. The rest of the page still works without it.";
+      }
+      if (error && error.code === error.PERMISSION_DENIED) {
+        return "Location permission was denied. You can still search a route and pick a stop.";
+      }
+      if (error && error.code === error.TIMEOUT) {
+        return "Location request timed out. You can still search a route and pick a stop.";
+      }
+      return "Could not read your GPS location. You can still search a route and pick a stop.";
+    }
+
+    function getPosition() {
+      return new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 10000
+        });
+      });
+    }
+
+    async function useMyLocation() {
+      nearbyStops = [];
+      renderNearbyStops();
+      if (!navigator.geolocation) {
+        setLocateMessage(geolocationErrorMessage(), true);
+        return;
+      }
+      if (!window.isSecureContext) {
+        setLocateMessage(geolocationErrorMessage(), true);
+        return;
+      }
+      locateBtn.disabled = true;
+      setLocateMessage("Finding your location…");
+      try {
+        const pos = await getPosition();
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        if (Number.isNaN(lat) || Number.isNaN(lng)) throw Object.assign(new Error("unavailable"), { code: 2 });
+        userCoords = { lat, lng };
+        ensureMap(lat, lng, 17);
+        showUserOnMap();
+        fitMapToMarkers(NaN, NaN);
+
+        setLocateMessage("Loading official stop locations (KMB/LWB, Citybus, NLB)… Green minibus nearby search is not included because there is no official bulk stop list.");
+        const lists = [];
+        const nearbyErrors = [];
+        try {
+          lists.push(await ensureKmbStopIndex());
+        } catch (err) {
+          nearbyErrors.push("KMB/LWB");
+        }
+        try {
+          setLocateMessage("Loading official stop locations… Citybus stop index can take a minute the first time.");
+          lists.push(await ensureCtbStopIndex());
+        } catch (err) {
+          nearbyErrors.push("Citybus");
+        }
+        try {
+          lists.push(await ensureNlbStopIndex());
+        } catch (err) {
+          nearbyErrors.push("NLB");
+        }
+        if (nearbyErrors.length && !lists.some((list) => list && list.length)) {
+          setLocateMessage("Could not load nearby official stops (" + nearbyErrors.join(", ") + "). Check your internet connection, then try again.", true);
+          return;
+        }
+
+        nearbyStops = findNearbyFromIndexes(lat, lng, lists);
+        renderNearbyStops();
+        if (!nearbyStops.length) {
+          setLocateMessage("No official KMB/LWB, Citybus or NLB stops within 350 metres of your location. You can still search a route (including green minibuses) and pick a stop.");
+          return;
+        }
+        if (nearbyStops.length === 1) {
+          setLocateMessage("Found 1 official stop nearby.");
+          chooseNearbyStop(nearbyStops[0]);
+        } else {
+          setLocateMessage("Found " + nearbyStops.length + " official stops nearby across operators. Choose the one you are at — opposite-direction stops can be very close together.");
+        }
+      } catch (err) {
+        if (err && (err.code === 1 || err.code === 2 || err.code === 3)) {
+          setLocateMessage(geolocationErrorMessage(err), true);
+        } else {
+          setLocateMessage("Could not load nearby official stops. Check your internet connection, then try again.", true);
+        }
+      } finally {
+        locateBtn.disabled = false;
+      }
+    }
+
+    stopSelect.addEventListener("change", (event) => chooseStop(event.target.value));
+    locateBtn.addEventListener("click", useMyLocation);
+    routeInput.addEventListener("input", () => {
+      renderSuggestions(uniqueSuggestions(routeInput.value));
+    });
+    routeInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        const first = uniqueSuggestions(routeInput.value)[0];
+        if (first) chooseRouteEntry(first);
+      }
+    });
+
+    (async function start() {
+      etaStatus.textContent = "Loading official route lists…";
+      const loaders = [
+        ["KMB/LWB", loadKmbRoutes],
+        ["Citybus", loadCtbRoutes],
+        ["NLB", loadNlbRoutes],
+        ["GMB", loadGmbRouteCodes]
+      ];
+      const chunks = await Promise.all(loaders.map(async ([label, fn]) => {
+        try {
+          return await fn();
+        } catch (err) {
+          loadErrors.push(label);
+          return [];
+        }
+      }));
+      routeCatalog = chunks.flat();
+      if (!routeCatalog.length) {
+        etaStatus.textContent = "Could not load official route lists. Check your internet connection, then reopen this file.";
+        etaStatus.classList.add("error");
+        return;
+      }
+      if (loadErrors.length) {
+        etaStatus.textContent = "Loaded routes, but failed for: " + loadErrors.join(", ") + ". Other operators still work.";
+      } else {
+        etaStatus.textContent = "Choose a stop to see live times.";
+      }
+      // Warm NLB/CTB indexes in the background for faster nearby search
+      ensureNlbStopIndex().catch(() => {});
+      ensureCtbStopIndex().catch(() => {});
+
+      routeInput.value = DEFAULTS.route;
+      selected.stopId = DEFAULTS.stopId;
+      const first = routeCatalog.find((item) => item.op === "KMB" && item.route === DEFAULTS.route && item.bound === DEFAULTS.bound && String(item.serviceType) === DEFAULTS.serviceType);
+      if (first) await chooseDirection(first);
+      else renderSuggestions(uniqueSuggestions(""));
+    })();
+  </script>
+</body>
+</html>
