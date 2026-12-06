@@ -146,6 +146,34 @@
     .gate-card .lead { margin: 6px 0 16px; }
     .gate-card .locate-btn { margin-top: 12px; }
     #gateError { margin: 8px 0 0; }
+
+    .header-row, .gate-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .lang-switch {
+      display: flex;
+      flex-shrink: 0;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--card);
+    }
+    .lang-switch button {
+      border: 0;
+      background: transparent;
+      padding: 6px 10px;
+      cursor: pointer;
+      font: inherit;
+      font-size: 12px;
+      color: var(--ink);
+    }
+    .lang-switch button.active {
+      background: var(--teal);
+      color: #fff;
+    }
   </style>
 
   <script>
@@ -153,6 +181,11 @@
       if (sessionStorage.getItem("thisStopAccess") === "1") {
         document.documentElement.classList.add("unlocked");
       }
+      const savedLang = localStorage.getItem("thisStopLang");
+      if (savedLang === "en" || savedLang === "zh") {
+        document.documentElement.lang = savedLang === "zh" ? "zh-Hant" : "en";
+      }
+
     } catch (e) {}
   </script>
 </head>
@@ -160,57 +193,64 @@
 
   <div id="gate" class="gate">
     <div class="gate-card">
-      <div class="brand">This Stop · 呢個站</div>
-      <h1>Enter password</h1>
-      <p class="lead">Enter the password to continue · 輸入密碼後繼續</p>
+      <div class="gate-top">
+        <div class="brand">This Stop · 呢個站</div>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" data-lang="en">English</button>
+          <button type="button" data-lang="zh" class="active">繁體中文</button>
+        </div>
+      </div>
+      <h1 data-i18n="gateTitle">請輸入密碼</h1>
+      <p class="lead" data-i18n="gateLead">輸入密碼後繼續</p>
       <form id="gateForm">
-        <label for="gatePassword">Password · 密碼</label>
+        <label for="gatePassword" data-i18n="password">密碼</label>
         <input id="gatePassword" type="password" autocomplete="current-password" />
         <p id="gateError" class="error" hidden></p>
-        <button type="submit" class="locate-btn">Continue · 繼續</button>
+        <button type="submit" class="locate-btn" data-i18n="continue">繼續</button>
       </form>
     </div>
   </div>
   <header>
-    <div class="brand">This Stop · 呢個站</div>
-    <h1>When is the next bus?</h1>
-    <p class="lead">Search official KMB/LWB, Citybus, NLB and green minibus routes. Use your location to find nearby KMB/LWB, Citybus and NLB stops. The map pin is the stop, not a live bus position.</p>
+    <div class="header-row">
+      <div class="brand">This Stop · 呢個站</div>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" data-lang="en">English</button>
+          <button type="button" data-lang="zh" class="active">繁體中文</button>
+        </div>
+    </div>
+    <h1 data-i18n="title">下一班車幾時到？</h1>
+    <p class="lead" data-i18n="lead">搜尋官方九巴／龍運、城巴、嶼巴及綠色專線小巴路線。使用你的位置找出附近的九巴／龍運、城巴及嶼巴車站。地圖上的標記是車站位置，不是巴士即時位置。</p>
   </header>
   <main>
     <div>
-      <button type="button" id="locateBtn" class="locate-btn">Use my location · 使用我的位置</button>
+      <button type="button" id="locateBtn" class="locate-btn" data-i18n="locate">使用我的位置</button>
       <p id="locateStatus" class="status" style="margin:8px 0 0"></p>
       <div id="nearbyStops" class="suggestions" style="margin-top:8px"></div>
     </div>
     <div>
-      <label for="routeInput">Route</label>
-      <input id="routeInput" placeholder="Type a route, e.g. 1 or K12" autocomplete="off" />
+      <label for="routeInput" data-i18n="route">路線</label>
+      <input id="routeInput" data-i18n-placeholder="routePlaceholder" placeholder="輸入路線，例如 1 或 K12" autocomplete="off" />
       <div id="routeSuggestions" class="suggestions" style="margin-top:8px"></div>
     </div>
     <div>
-      <label>Direction</label>
+      <label data-i18n="direction">方向</label>
       <div id="directions" class="directions"></div>
     </div>
     <div>
-      <label for="stopSelect">Stop</label>
+      <label for="stopSelect" data-i18n="stop">車站</label>
       <select id="stopSelect" disabled>
-        <option value="">Choose a stop</option>
+        <option value="" data-i18n="chooseStop">選擇車站</option>
       </select>
     </div>
     <div id="map"></div>
-    <p class="note">The map pin is the bus stop location from official open data, not the current GPS position of a bus. If you share your location, a separate labelled marker shows where you are.</p>
+    <p class="note" data-i18n="mapNote">地圖上的標記是官方開放數據中的巴士站位置，不是巴士目前的 GPS 位置。如果你分享位置，會另有標記顯示你在哪裏。</p>
     <section class="etas">
-      <h2 id="etaHeading">Arrival times</h2>
-      <p id="etaStatus" class="status">Choose a stop to see live times.</p>
+      <h2 id="etaHeading" data-i18n="arrivalTimes">到站時間</h2>
+      <p id="etaStatus" class="status" data-i18n="chooseStopForTimes">選擇車站以查看實時到站時間。</p>
       <div id="etaList"></div>
     </section>
   </main>
-  <footer id="footerCredit">
-    Arrival times and stop locations come from official Transport Department open data on DATA.GOV.HK
-    (KMB/LWB, Citybus, New Lantao Bus, and green minibuses), Government of the Hong Kong SAR,
-    updated about once a minute. Map tiles © Esri.
-    This is not an official government or company app.
-  </footer>
+  <footer id="footerCredit" data-i18n="footer">到站時間及車站位置來自香港特別行政區政府 DATA.GOV.HK 上運輸署的官方開放數據（九巴／龍運、城巴、嶼巴及綠色專線小巴），大約每分鐘更新。地圖圖磚 © Esri。這不是政府或巴士公司的官方應用程式。</footer>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
 
@@ -245,9 +285,207 @@
           }
         } catch (err) {}
         errorEl.hidden = false;
-        errorEl.textContent = "Wrong password · 密碼不正確";
+        errorEl.textContent = t("wrongPassword");
       });
     })();
+
+
+    const I18N = {
+      en: {
+        gateTitle: "Enter password",
+        gateLead: "Enter the password to continue",
+        password: "Password",
+        continue: "Continue",
+        wrongPassword: "Wrong password",
+        title: "When is the next bus?",
+        lead: "Search official KMB/LWB, Citybus, NLB and green minibus routes. Use your location to find nearby KMB/LWB, Citybus and NLB stops. The map pin is the stop, not a live bus position.",
+        locate: "Use my location",
+        route: "Route",
+        routePlaceholder: "Type a route, e.g. 1 or K12",
+        direction: "Direction",
+        stop: "Stop",
+        chooseStop: "Choose a stop",
+        mapNote: "The map pin is the bus stop location from official open data, not the current GPS position of a bus. If you share your location, a separate labelled marker shows where you are.",
+        arrivalTimes: "Arrival times",
+        chooseStopForTimes: "Choose a stop to see live times.",
+        footer: "Arrival times and stop locations come from official Transport Department open data on DATA.GOV.HK (KMB/LWB, Citybus, New Lantao Bus, and green minibuses), Government of the Hong Kong SAR, updated about once a minute. Map tiles © Esri. This is not an official government or company app.",
+        loadingDirections: "Loading directions…",
+        noGmbDirections: "No official directions for this green minibus route.",
+        errGmbDirections: "Could not load green minibus directions.",
+        loadingStops: "Loading stops…",
+        errStops: "Could not load stops.",
+        youAreHere: "You are here",
+        useThisRoute: "Use this route",
+        to: "to",
+        thisStop: "this stop",
+        busesAt: "Buses at {stop} · {op}",
+        routeAtStop: "{op} {route} at {stop}",
+        noEtas: "No arrival estimates right now. Checked at {time} Hong Kong time.",
+        etasChecked: "Official estimates, checked at {time} Hong Kong time. Refreshes every 60 seconds.",
+        errEtas: "Could not load arrival times.",
+        etaUnavailable: "ETA unavailable",
+        directionN: "Direction {n}",
+        errData: "Could not read official data",
+        noTimeYet: "No time yet",
+        due: "due or just left",
+        arriving: "arriving now",
+        inMin: "in {n} min",
+        showingTimes: "Showing arrival times for {stop} ({op}). Choose another nearby stop if this is the wrong side of the road.",
+        geoUnsupported: "This browser cannot read your location. You can still search a route and pick a stop.",
+        geoInsecure: "The browser cannot use your phone GPS here, because this page was not opened as an https webpage (opening it as a local file usually has the same problem). You will need an https webpage for the phone GPS to work. The rest of the page still works without it.",
+        geoDenied: "Location permission was denied. You can still search a route and pick a stop.",
+        geoTimeout: "Location request timed out. You can still search a route and pick a stop.",
+        geoFail: "Could not read your GPS location. You can still search a route and pick a stop.",
+        findingLocation: "Finding your location…",
+        loadingStopsNearby: "Loading official stop locations (KMB/LWB, Citybus, NLB)… Green minibus nearby search is not included because there is no official bulk stop list.",
+        loadingCtbIndex: "Loading official stop locations… Citybus stop index can take a minute the first time.",
+        errNearbyOps: "Could not load nearby official stops ({ops}). Check your internet connection, then try again.",
+        noNearby: "No official KMB/LWB, Citybus or NLB stops within 350 metres of your location. You can still search a route (including green minibuses) and pick a stop.",
+        found1: "Found 1 official stop nearby.",
+        foundN: "Found {n} official stops nearby across operators. Choose the one you are at — opposite-direction stops can be very close together.",
+        errNearby: "Could not load nearby official stops. Check your internet connection, then try again.",
+        loadingRoutes: "Loading official route lists…",
+        errRoutes: "Could not load official route lists. Check your internet connection, then reopen this file.",
+        partialRoutes: "Loaded routes, but failed for: {ops}. Other operators still work.",
+        metres: "{n} m",
+        start: "Start",
+        end: "End",
+        "op.KMB": "KMB/LWB",
+        "op.CTB": "Citybus",
+        "op.NLB": "NLB",
+        "op.GMB": "GMB",
+        "region.HKI": "Hong Kong Island",
+        "region.KLN": "Kowloon",
+        "region.NT": "New Territories"
+      },
+      zh: {
+        gateTitle: "請輸入密碼",
+        gateLead: "輸入密碼後繼續",
+        password: "密碼",
+        continue: "繼續",
+        wrongPassword: "密碼不正確",
+        title: "下一班車幾時到？",
+        lead: "搜尋官方九巴／龍運、城巴、嶼巴及綠色專線小巴路線。使用你的位置找出附近的九巴／龍運、城巴及嶼巴車站。地圖上的標記是車站位置，不是巴士即時位置。",
+        locate: "使用我的位置",
+        route: "路線",
+        routePlaceholder: "輸入路線，例如 1 或 K12",
+        direction: "方向",
+        stop: "車站",
+        chooseStop: "選擇車站",
+        mapNote: "地圖上的標記是官方開放數據中的巴士站位置，不是巴士目前的 GPS 位置。如果你分享位置，會另有標記顯示你在哪裏。",
+        arrivalTimes: "到站時間",
+        chooseStopForTimes: "選擇車站以查看實時到站時間。",
+        footer: "到站時間及車站位置來自香港特別行政區政府 DATA.GOV.HK 上運輸署的官方開放數據（九巴／龍運、城巴、嶼巴及綠色專線小巴），大約每分鐘更新。地圖圖磚 © Esri。這不是政府或巴士公司的官方應用程式。",
+        loadingDirections: "正在載入方向…",
+        noGmbDirections: "這條專線小巴路線沒有官方方向資料。",
+        errGmbDirections: "未能載入專線小巴方向。",
+        loadingStops: "正在載入車站…",
+        errStops: "未能載入車站。",
+        youAreHere: "你在這裡",
+        useThisRoute: "使用此路線",
+        to: "往",
+        thisStop: "這個車站",
+        busesAt: "{stop} 的巴士 · {op}",
+        routeAtStop: "{op} {route} 到站 {stop}",
+        noEtas: "現時沒有到站預測。已於香港時間 {time} 查核。",
+        etasChecked: "官方預測，已於香港時間 {time} 查核。每 60 秒自動更新。",
+        errEtas: "未能載入到站時間。",
+        etaUnavailable: "未能提供到站時間",
+        directionN: "方向 {n}",
+        errData: "未能讀取官方數據",
+        noTimeYet: "尚未有時間",
+        due: "即將到站或剛離開",
+        arriving: "即將到達",
+        inMin: "{n} 分鐘後",
+        showingTimes: "正在顯示 {stop}（{op}）的到站時間。如果這是馬路另一邊的車站，請另選附近車站。",
+        geoUnsupported: "這個瀏覽器無法讀取你的位置。你仍然可以搜尋路線並選擇車站。",
+        geoInsecure: "瀏覽器在這裏無法使用手機 GPS，因為這個頁面不是以 https 網頁開啟（以本機檔案開啟通常也會有同樣問題）。要使用手機 GPS，需要以 https 網頁開啟。即使沒有位置功能，頁面其餘部分仍然可用。",
+        geoDenied: "位置權限已被拒絕。你仍然可以搜尋路線並選擇車站。",
+        geoTimeout: "位置請求逾時。你仍然可以搜尋路線並選擇車站。",
+        geoFail: "未能讀取你的 GPS 位置。你仍然可以搜尋路線並選擇車站。",
+        findingLocation: "正在找出你的位置…",
+        loadingStopsNearby: "正在載入官方車站位置（九巴／龍運、城巴、嶼巴）… 專線小巴附近搜尋未包括在內，因為沒有官方的整批車站名單。",
+        loadingCtbIndex: "正在載入官方車站位置… 城巴車站資料首次載入可能需要約一分鐘。",
+        errNearbyOps: "未能載入附近的官方車站（{ops}）。請檢查網絡連線後再試。",
+        noNearby: "你附近 350 米內沒有官方九巴／龍運、城巴或嶼巴車站。你仍然可以搜尋路線（包括專線小巴）並選擇車站。",
+        found1: "在附近找到 1 個官方車站。",
+        foundN: "在附近找到 {n} 個不同營辦商的官方車站。請選擇你所在的車站——相反方向的車站可能非常接近。",
+        errNearby: "未能載入附近的官方車站。請檢查網絡連線後再試。",
+        loadingRoutes: "正在載入官方路線名單…",
+        errRoutes: "未能載入官方路線名單。請檢查網絡連線後重新開啟此頁面。",
+        partialRoutes: "已載入路線，但以下營辦商失敗：{ops}。其他營辦商仍可使用。",
+        metres: "{n} 米",
+        start: "起點",
+        end: "終點",
+        "op.KMB": "九巴／龍運",
+        "op.CTB": "城巴",
+        "op.NLB": "嶼巴",
+        "op.GMB": "專線小巴",
+        "region.HKI": "港島",
+        "region.KLN": "九龍",
+        "region.NT": "新界"
+      }
+    };
+
+    let currentLang = "zh";
+    try {
+      const saved = localStorage.getItem("thisStopLang");
+      if (saved === "en" || saved === "zh") currentLang = saved;
+    } catch (e) {}
+
+    function t(key, vars) {
+      const table = I18N[currentLang] || I18N.zh;
+      let s = table[key] || (I18N.en && I18N.en[key]) || key;
+      if (vars) {
+        Object.keys(vars).forEach(function (name) {
+          s = s.split("{" + name + "}").join(String(vars[name]));
+        });
+      }
+      return s;
+    }
+
+    function opLabel(op) {
+      return t("op." + op) || op;
+    }
+
+    function regionLabel(region) {
+      return t("region." + region) || region;
+    }
+
+    function placeText(tc, en) {
+      if (currentLang === "en") return en || tc || "";
+      return tc || en || "";
+    }
+
+    function stopLabel(stop) {
+      if (!stop) return "";
+      return placeText(stop.name, stop.nameEn);
+    }
+
+    function displayStopName() {
+      return placeText(selected.stopNameTc || selected.stopName, selected.stopNameEn) || t("thisStop");
+    }
+
+    function applyStaticLang() {
+      document.documentElement.lang = currentLang === "zh" ? "zh-Hant" : "en";
+      document.querySelectorAll("[data-i18n]").forEach(function (el) {
+        el.textContent = t(el.getAttribute("data-i18n"));
+      });
+      document.querySelectorAll("[data-i18n-placeholder]").forEach(function (el) {
+        el.setAttribute("placeholder", t(el.getAttribute("data-i18n-placeholder")));
+      });
+      document.querySelectorAll(".lang-switch button").forEach(function (btn) {
+        btn.classList.toggle("active", btn.getAttribute("data-lang") === currentLang);
+      });
+    }
+
+    function setLang(lang) {
+      if (lang !== "en" && lang !== "zh") return;
+      currentLang = lang;
+      try { localStorage.setItem("thisStopLang", lang); } catch (e) {}
+      applyStaticLang();
+      if (typeof refreshLangSensitiveUi === "function") refreshLangSensitiveUi();
+    }
 
     const NEARBY_RADIUS_M = 350;
     const NEARBY_LIMIT = 5;
@@ -313,7 +551,7 @@
 
     async function fetchJson(url) {
       const res = await fetch(url);
-      if (!res.ok) throw new Error("Could not read official data");
+      if (!res.ok) throw new Error("DATA");
       return res.json();
     }
 
@@ -322,15 +560,15 @@
     }
 
     function minutesLabel(etaIso) {
-      if (!etaIso) return { clock: "", text: "No time yet" };
+      if (!etaIso) return { clock: "", text: t("noTimeYet") };
       const eta = new Date(etaIso);
-      if (Number.isNaN(eta.getTime())) return { clock: "", text: "No time yet" };
+      if (Number.isNaN(eta.getTime())) return { clock: "", text: t("noTimeYet") };
       const mins = Math.floor((eta - new Date()) / 60000);
-      const clock = eta.toLocaleTimeString("en-HK", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Hong_Kong" });
+      const clock = eta.toLocaleTimeString(currentLang === "zh" ? "zh-HK" : "en-HK", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Hong_Kong" });
       let text;
-      if (mins < 0) text = "due or just left";
-      else if (mins < 1) text = "arriving now";
-      else text = "in " + mins + " min";
+      if (mins < 0) text = t("due");
+      else if (mins < 1) text = t("arriving");
+      else text = t("inMin", { n: mins });
       return { clock, text };
     }
 
@@ -350,7 +588,7 @@
     }
 
     function checkedAtLabel() {
-      return new Date().toLocaleTimeString("en-HK", {
+      return new Date().toLocaleTimeString(currentLang === "zh" ? "zh-HK" : "en-HK", {
         hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true, timeZone: "Asia/Hong_Kong"
       });
     }
@@ -465,7 +703,7 @@
             serviceType: "1",
             orig_tc: "",
             dest_tc: "",
-            labelExtra: GMB_REGION_LABEL[region] || region
+            labelExtra: region
           });
         });
       });
@@ -526,8 +764,8 @@
         const op = document.createElement("span");
         op.className = "op";
         op.textContent = entry.op === "GMB"
-          ? ("GMB · " + (GMB_REGION_LABEL[entry.region] || entry.region))
-          : OP_LABEL[entry.op];
+          ? (opLabel("GMB") + " · " + regionLabel(entry.region))
+          : opLabel(entry.op);
         btn.appendChild(op);
         btn.addEventListener("click", () => chooseRouteEntry(entry));
         routeSuggestions.appendChild(btn);
@@ -570,7 +808,7 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "ghost" + (etaMode === "route" && selected.op === "KMB" && item.bound === selected.bound && String(item.serviceType) === String(selected.serviceType) ? " active" : "");
-        btn.textContent = (item.orig_tc || item.orig_en) + " → " + (item.dest_tc || item.dest_en);
+        btn.textContent = placeText(item.orig_tc, item.orig_en) + " → " + placeText(item.dest_tc, item.dest_en);
         btn.addEventListener("click", () => chooseDirection(item));
         directionsEl.appendChild(btn);
       });
@@ -579,8 +817,8 @@
     function renderCtbDirections(entry) {
       directionsEl.innerHTML = "";
       [
-        { bound: "O", label: (entry.orig_tc || entry.orig_en) + " → " + (entry.dest_tc || entry.dest_en) },
-        { bound: "I", label: (entry.dest_tc || entry.dest_en) + " → " + (entry.orig_tc || entry.orig_en) }
+        { bound: "O", label: placeText(entry.orig_tc, entry.orig_en) + " → " + placeText(entry.dest_tc, entry.dest_en) },
+        { bound: "I", label: placeText(entry.dest_tc, entry.dest_en) + " → " + placeText(entry.orig_tc, entry.orig_en) }
       ].forEach((dir) => {
         const btn = document.createElement("button");
         btn.type = "button";
@@ -600,20 +838,24 @@
         btn.type = "button";
         const active = etaMode === "route" && selected.op === "NLB" && String(selected.routeId) === String(item.routeId);
         btn.className = "ghost" + (active ? " active" : "");
-        btn.textContent = (item.orig_tc || item.orig_en) + " → " + (item.dest_tc || item.dest_en);
+        btn.textContent = placeText(item.orig_tc, item.orig_en) + " → " + placeText(item.dest_tc, item.dest_en);
         btn.addEventListener("click", () => chooseDirection(item));
         directionsEl.appendChild(btn);
       });
     }
 
     async function loadGmbDirections(region, route) {
-      directionsEl.innerHTML = "<span class='status'>Loading directions…</span>";
+      directionsEl.innerHTML = "";
+      const loadingDir = document.createElement("span");
+      loadingDir.className = "status";
+      loadingDir.textContent = t("loadingDirections");
+      directionsEl.appendChild(loadingDir);
       try {
         const payload = await fetchJson(API.GMB + "/route/" + encodeURIComponent(region) + "/" + encodeURIComponent(route));
         const variants = payload.data || [];
         directionsEl.innerHTML = "";
         if (!variants.length) {
-          directionsEl.textContent = "No official directions for this green minibus route.";
+          directionsEl.textContent = t("noGmbDirections");
           return;
         }
         const items = [];
@@ -628,7 +870,11 @@
               serviceType: "1",
               bound: String(dir.route_seq),
               orig_tc: dir.orig_tc || dir.orig_en || "",
+              orig_en: dir.orig_en || "",
               dest_tc: dir.dest_tc || dir.dest_en || "",
+              dest_en: dir.dest_en || "",
+              description_tc: variant.description_tc || "",
+              description_en: variant.description_en || "",
               description: variant.description_tc || variant.description_en || ""
             };
             const btn = document.createElement("button");
@@ -636,7 +882,8 @@
             btn.className = "ghost";
             btn.dataset.routeId = item.routeId;
             btn.dataset.routeSeq = item.routeSeq;
-            btn.textContent = (item.orig_tc || "Start") + " → " + (item.dest_tc || "End") + (item.description && item.description !== "正常班次" && item.description !== "Normal Departure" ? " · " + item.description : "");
+            const gmbDesc = placeText(item.description_tc, item.description_en);
+            btn.textContent = (placeText(item.orig_tc, item.orig_en) || t("start")) + " → " + (placeText(item.dest_tc, item.dest_en) || t("end")) + (gmbDesc && gmbDesc !== "正常班次" && gmbDesc !== "Normal Departure" ? " · " + gmbDesc : "");
             btn.addEventListener("click", () => chooseDirection(item));
             directionsEl.appendChild(btn);
             items.push(item);
@@ -645,7 +892,7 @@
         if (items[0]) await chooseDirection(items[0]);
       } catch (err) {
         directionsEl.innerHTML = "";
-        etaStatus.textContent = err.message || "Could not load green minibus directions.";
+        etaStatus.textContent = t("errGmbDirections");
         etaStatus.classList.add("error");
       }
     }
@@ -659,7 +906,9 @@
       selected.routeId = item.routeId ? String(item.routeId) : "";
       selected.routeSeq = item.routeSeq ? String(item.routeSeq) : "";
       selected.region = item.region || "";
-      selected.dest = item.dest_tc || item.dest_en || "";
+      selected.dest = placeText(item.dest_tc, item.dest_en);
+      selected.destTc = item.dest_tc || "";
+      selected.destEn = item.dest_en || "";
       selected.stopSeq = "";
       routeInput.value = item.route;
       renderSuggestions(uniqueSuggestions(item.route));
@@ -679,7 +928,10 @@
 
     async function loadStopsForSelection() {
       stopSelect.disabled = true;
-      stopSelect.innerHTML = "<option>Loading stops…</option>";
+      stopSelect.innerHTML = "";
+      const loadingOpt = document.createElement("option");
+      loadingOpt.textContent = t("loadingStops");
+      stopSelect.appendChild(loadingOpt);
       try {
         let stops = [];
         if (selected.op === "KMB") stops = await loadKmbStopsForRoute();
@@ -689,13 +941,14 @@
         stopSelect.innerHTML = "";
         const placeholder = document.createElement("option");
         placeholder.value = "";
-        placeholder.textContent = "Choose a stop";
+        placeholder.textContent = t("chooseStop");
         stopSelect.appendChild(placeholder);
         stops.forEach((stop) => {
           const opt = document.createElement("option");
           opt.value = stop.id;
-          opt.textContent = stop.seq + ". " + stop.name;
+          opt.textContent = stop.seq + ". " + stopLabel(stop);
           opt.dataset.name = stop.name;
+          opt.dataset.nameEn = stop.nameEn || "";
           opt.dataset.lat = String(stop.lat);
           opt.dataset.lng = String(stop.lng);
           if (stop.stopSeq) opt.dataset.stopSeq = String(stop.stopSeq);
@@ -710,8 +963,11 @@
           chooseStop(preferred.id);
         }
       } catch (err) {
-        stopSelect.innerHTML = "<option>Could not load stops</option>";
-        etaStatus.textContent = err.message || "Could not load stops.";
+        stopSelect.innerHTML = "";
+        const errOpt = document.createElement("option");
+        errOpt.textContent = t("errStops");
+        stopSelect.appendChild(errOpt);
+        etaStatus.textContent = t("errStops");
         etaStatus.classList.add("error");
       }
     }
@@ -823,7 +1079,9 @@
       if (!opt || !stopId) return;
       etaMode = "route";
       selected.stopId = stopId;
-      selected.stopName = opt.dataset.name || opt.textContent;
+      selected.stopName = placeText(opt.dataset.name, opt.dataset.nameEn) || opt.textContent;
+      selected.stopNameTc = opt.dataset.name || "";
+      selected.stopNameEn = opt.dataset.nameEn || "";
       selected.stopSeq = opt.dataset.stopSeq || selected.stopSeq || "";
       const lat = parseFloat(opt.dataset.lat);
       const lng = parseFloat(opt.dataset.lng);
@@ -853,7 +1111,7 @@
         fillColor: "#1d4e89",
         fillOpacity: 1
       }).addTo(map);
-      userMarker.bindTooltip("You are here · 你在這裡", {
+      userMarker.bindTooltip(t("youAreHere"), {
         permanent: true,
         direction: "bottom",
         offset: [0, 8],
@@ -936,7 +1194,7 @@
         routeNo.className = "route-no";
         routeNo.textContent = group.route || "";
         title.appendChild(routeNo);
-        title.appendChild(document.createTextNode(" " + (group.opLabel || "") + (group.dest ? " to " + group.dest : "")));
+        title.appendChild(document.createTextNode(" " + (group.opLabel || "") + (group.dest ? " " + t("to") + " " + group.dest : "")));
         if (group.sub) {
           const extra = document.createElement("div");
           extra.className = "remark";
@@ -948,7 +1206,7 @@
           const useBtn = document.createElement("button");
           useBtn.type = "button";
           useBtn.className = "ghost";
-          useBtn.textContent = "Use this route";
+          useBtn.textContent = t("useThisRoute");
           useBtn.addEventListener("click", () => group.follow());
           head.appendChild(useBtn);
         }
@@ -961,11 +1219,11 @@
     async function loadEtas() {
       if (!selected.stopId || !selected.op) return;
       if (etaMode === "stop") {
-        etaHeading.textContent = "Buses at " + (selected.stopName || "this stop") + " · " + (OP_LABEL[selected.op] || selected.op);
+        etaHeading.textContent = t("busesAt", { stop: displayStopName(), op: opLabel(selected.op) });
       } else if (!selected.route) {
         return;
       } else {
-        etaHeading.textContent = (OP_LABEL[selected.op] || selected.op) + " " + selected.route + " at " + (selected.stopName || "this stop");
+        etaHeading.textContent = t("routeAtStop", { op: opLabel(selected.op), route: selected.route, stop: displayStopName() });
       }
       etaStatus.classList.remove("error");
       try {
@@ -975,13 +1233,13 @@
         const checked = checkedAtLabel();
         if (!groups.length || groups.every((g) => !g.etas.length)) {
           etaList.innerHTML = "";
-          etaStatus.textContent = "No arrival estimates right now. Checked at " + checked + " Hong Kong time.";
+          etaStatus.textContent = t("noEtas", { time: checked });
           return;
         }
-        etaStatus.textContent = "Official estimates, checked at " + checked + " Hong Kong time. Refreshes every 60 seconds.";
+        etaStatus.textContent = t("etasChecked", { time: checked });
         renderEtaGroups(groups);
       } catch (err) {
-        etaStatus.textContent = err.message || "Could not load arrival times.";
+        etaStatus.textContent = t("errEtas");
         etaStatus.classList.add("error");
       }
     }
@@ -993,12 +1251,12 @@
         const buses = payload.data || [];
         return [{
           route: selected.route,
-          opLabel: OP_LABEL.KMB,
+          opLabel: opLabel("KMB"),
           dest: selected.dest,
           etas: buses.map((item) => ({
             eta: item.eta,
-            dest: item.dest_tc || item.dest_en || "",
-            remark: item.rmk_tc || item.rmk_en || ""
+            dest: placeText(item.dest_tc, item.dest_en),
+            remark: placeText(item.rmk_tc, item.rmk_en)
           }))
         }];
       }
@@ -1008,21 +1266,21 @@
         if (selected.bound) buses = buses.filter((item) => item.dir === selected.bound);
         return [{
           route: selected.route,
-          opLabel: OP_LABEL.CTB,
+          opLabel: opLabel("CTB"),
           dest: selected.dest,
           etas: buses.map((item) => ({
             eta: item.eta,
-            dest: item.dest_tc || item.dest_en || "",
-            remark: item.rmk_tc || item.rmk_en || ""
+            dest: placeText(item.dest_tc, item.dest_en),
+            remark: placeText(item.rmk_tc, item.rmk_en)
           }))
         }];
       }
       if (selected.op === "NLB") {
-        const payload = await fetchJson(API.NLB + "/stop.php?action=estimatedArrivals&routeId=" + encodeURIComponent(selected.routeId) + "&stopId=" + encodeURIComponent(selected.stopId) + "&language=zh");
+        const payload = await fetchJson(API.NLB + "/stop.php?action=estimatedArrivals&routeId=" + encodeURIComponent(selected.routeId) + "&stopId=" + encodeURIComponent(selected.stopId) + "&language=" + (currentLang === "en" ? "en" : "zh"));
         const buses = payload.estimatedArrivals || [];
         return [{
           route: selected.route,
-          opLabel: OP_LABEL.NLB,
+          opLabel: opLabel("NLB"),
           dest: selected.dest,
           etas: buses.map((item) => ({
             eta: nlbTimeToIso(item.estimatedArrivalTime),
@@ -1037,13 +1295,13 @@
         const buses = data.enabled === false ? [] : (data.eta || []);
         return [{
           route: selected.route,
-          opLabel: OP_LABEL.GMB,
+          opLabel: opLabel("GMB"),
           dest: selected.dest,
-          sub: data.enabled === false ? (data.description_tc || data.description_en || "ETA unavailable") : "",
+          sub: data.enabled === false ? (placeText(data.description_tc, data.description_en) || t("etaUnavailable")) : "",
           etas: buses.map((item) => ({
             eta: item.timestamp,
             dest: selected.dest,
-            remark: item.remarks_tc || item.remarks_en || ""
+            remark: placeText(item.remarks_tc, item.remarks_en)
           }))
         }];
       }
@@ -1065,13 +1323,13 @@
           const first = rows[0];
           return {
             route: first.route,
-            opLabel: OP_LABEL.KMB,
-            dest: first.dest_tc || first.dest_en || "",
-            sub: String(first.service_type) !== "1" ? ("Service type " + first.service_type) : "",
+            opLabel: opLabel("KMB"),
+            dest: placeText(first.dest_tc, first.dest_en),
+            sub: String(first.service_type) !== "1" ? (t("directionN", { n: first.service_type })) : "",
             etas: rows.map((item) => ({
               eta: item.eta,
-              dest: item.dest_tc || item.dest_en || "",
-              remark: item.rmk_tc || item.rmk_en || ""
+              dest: placeText(item.dest_tc, item.dest_en),
+              remark: placeText(item.rmk_tc, item.rmk_en)
             })),
             follow: () => followKmb(first.route, first.dir, first.service_type)
           };
@@ -1095,12 +1353,12 @@
             const first = rows[0];
             groups.push({
               route: first.route,
-              opLabel: OP_LABEL.CTB,
-              dest: first.dest_tc || first.dest_en || "",
+              opLabel: opLabel("CTB"),
+              dest: placeText(first.dest_tc, first.dest_en),
               etas: rows.map((item) => ({
                 eta: item.eta,
-                dest: item.dest_tc || item.dest_en || "",
-                remark: item.rmk_tc || item.rmk_en || ""
+                dest: placeText(item.dest_tc, item.dest_en),
+                remark: placeText(item.rmk_tc, item.rmk_en)
               })),
               follow: () => followCtb(first.route, first.dir)
             });
@@ -1114,16 +1372,16 @@
         const groups = [];
         await mapLimit(routeIds, 4, async (routeId) => {
           const meta = routeCatalog.find((r) => r.op === "NLB" && String(r.routeId) === String(routeId));
-          const payload = await fetchJson(API.NLB + "/stop.php?action=estimatedArrivals&routeId=" + encodeURIComponent(routeId) + "&stopId=" + encodeURIComponent(selected.stopId) + "&language=zh");
+          const payload = await fetchJson(API.NLB + "/stop.php?action=estimatedArrivals&routeId=" + encodeURIComponent(routeId) + "&stopId=" + encodeURIComponent(selected.stopId) + "&language=" + (currentLang === "en" ? "en" : "zh"));
           const buses = payload.estimatedArrivals || [];
           if (!buses.length && !meta) return;
           groups.push({
             route: meta ? meta.route : String(routeId),
-            opLabel: OP_LABEL.NLB,
-            dest: meta ? (meta.dest_tc || meta.dest_en || "") : "",
+            opLabel: opLabel("NLB"),
+            dest: meta ? placeText(meta.dest_tc, meta.dest_en) : "",
             etas: buses.map((item) => ({
               eta: nlbTimeToIso(item.estimatedArrivalTime),
-              dest: meta ? (meta.dest_tc || "") : "",
+              dest: meta ? placeText(meta.dest_tc, meta.dest_en) : "",
               remark: item.routeVariantName || ""
             })),
             follow: meta ? (() => chooseDirection(meta)) : null
@@ -1138,12 +1396,12 @@
           const etas = row.enabled === false ? [] : (row.eta || []);
           return {
             route: selected.route || String(row.route_id),
-            opLabel: OP_LABEL.GMB,
+            opLabel: opLabel("GMB"),
             dest: selected.dest || "",
-            sub: row.enabled === false ? (row.description_tc || row.description_en || "ETA unavailable") : ("Direction " + row.route_seq),
+            sub: row.enabled === false ? (placeText(row.description_tc, row.description_en) || t("etaUnavailable")) : t("directionN", { n: row.route_seq }),
             etas: etas.map((item) => ({
               eta: item.timestamp,
-              remark: item.remarks_tc || item.remarks_en || ""
+              remark: placeText(item.remarks_tc, item.remarks_en)
             }))
           };
         });
@@ -1287,11 +1545,11 @@
         btn.type = "button";
         btn.className = "chip" + (stop.id === selected.stopId && stop.op === selected.op && etaMode === "stop" ? " active" : "");
         const title = document.createElement("strong");
-        title.textContent = stop.name;
+        title.textContent = stopLabel(stop);
         btn.appendChild(title);
         const op = document.createElement("span");
         op.className = "op";
-        op.textContent = (OP_LABEL[stop.op] || stop.op) + " · " + Math.round(stop.distance) + " m";
+        op.textContent = opLabel(stop.op) + " · " + t("metres", { n: Math.round(stop.distance) });
         btn.appendChild(op);
         btn.addEventListener("click", () => chooseNearbyStop(stop));
         nearbyStopsEl.appendChild(btn);
@@ -1302,7 +1560,9 @@
       etaMode = "stop";
       selected.op = stop.op;
       selected.stopId = stop.id;
-      selected.stopName = stop.name;
+      selected.stopName = stopLabel(stop);
+      selected.stopNameTc = stop.name || "";
+      selected.stopNameEn = stop.nameEn || "";
       selected.route = "";
       selected.bound = "";
       selected.serviceType = "1";
@@ -1311,27 +1571,27 @@
       selected.stopSeq = "";
       selected.region = "";
       selected.dest = "";
-      showStopOnMap(stop.lat, stop.lng, stop.name + " · " + (OP_LABEL[stop.op] || stop.op));
+      showStopOnMap(stop.lat, stop.lng, stopLabel(stop) + " · " + opLabel(stop.op));
       renderNearbyStops();
-      setLocateMessage("Showing arrival times for " + stop.name + " (" + (OP_LABEL[stop.op] || stop.op) + "). Choose another nearby stop if this is the wrong side of the road.");
+      setLocateMessage(t("showingTimes", { stop: stopLabel(stop), op: opLabel(stop.op) }));
       loadEtas();
       startRefresh();
     }
 
     function geolocationErrorMessage(error) {
       if (!navigator.geolocation) {
-        return "This browser cannot read your location. You can still search a route and pick a stop.";
+        return t("geoUnsupported");
       }
       if (!window.isSecureContext) {
-        return "The browser cannot use your phone GPS here, because this page was not opened as an https webpage (opening it as a local file usually has the same problem). You will need an https webpage for the phone GPS to work. The rest of the page still works without it.";
+        return t("geoInsecure");
       }
       if (error && error.code === error.PERMISSION_DENIED) {
-        return "Location permission was denied. You can still search a route and pick a stop.";
+        return t("geoDenied");
       }
       if (error && error.code === error.TIMEOUT) {
-        return "Location request timed out. You can still search a route and pick a stop.";
+        return t("geoTimeout");
       }
-      return "Could not read your GPS location. You can still search a route and pick a stop.";
+      return t("geoFail");
     }
 
     function getPosition() {
@@ -1356,7 +1616,7 @@
         return;
       }
       locateBtn.disabled = true;
-      setLocateMessage("Finding your location…");
+      setLocateMessage(t("findingLocation"));
       try {
         const pos = await getPosition();
         const lat = pos.coords.latitude;
@@ -1367,7 +1627,7 @@
         showUserOnMap();
         fitMapToMarkers(NaN, NaN);
 
-        setLocateMessage("Loading official stop locations (KMB/LWB, Citybus, NLB)… Green minibus nearby search is not included because there is no official bulk stop list.");
+        setLocateMessage(t("loadingStopsNearby"));
         const lists = [];
         const nearbyErrors = [];
         try {
@@ -1376,10 +1636,10 @@
           nearbyErrors.push("KMB/LWB");
         }
         try {
-          setLocateMessage("Loading official stop locations… Citybus stop index can take a minute the first time.");
+          setLocateMessage(t("loadingCtbIndex"));
           lists.push(await ensureCtbStopIndex());
         } catch (err) {
-          nearbyErrors.push("Citybus");
+          nearbyErrors.push("CTB");
         }
         try {
           lists.push(await ensureNlbStopIndex());
@@ -1387,32 +1647,94 @@
           nearbyErrors.push("NLB");
         }
         if (nearbyErrors.length && !lists.some((list) => list && list.length)) {
-          setLocateMessage("Could not load nearby official stops (" + nearbyErrors.join(", ") + "). Check your internet connection, then try again.", true);
+          setLocateMessage(t("errNearbyOps", { ops: nearbyErrors.map(opLabel).join(", ") }), true);
           return;
         }
 
         nearbyStops = findNearbyFromIndexes(lat, lng, lists);
         renderNearbyStops();
         if (!nearbyStops.length) {
-          setLocateMessage("No official KMB/LWB, Citybus or NLB stops within 350 metres of your location. You can still search a route (including green minibuses) and pick a stop.");
+          setLocateMessage(t("noNearby"));
           return;
         }
         if (nearbyStops.length === 1) {
-          setLocateMessage("Found 1 official stop nearby.");
+          setLocateMessage(t("found1"));
           chooseNearbyStop(nearbyStops[0]);
         } else {
-          setLocateMessage("Found " + nearbyStops.length + " official stops nearby across operators. Choose the one you are at — opposite-direction stops can be very close together.");
+          setLocateMessage(t("foundN", { n: nearbyStops.length }));
         }
       } catch (err) {
         if (err && (err.code === 1 || err.code === 2 || err.code === 3)) {
           setLocateMessage(geolocationErrorMessage(err), true);
         } else {
-          setLocateMessage("Could not load nearby official stops. Check your internet connection, then try again.", true);
+          setLocateMessage(t("errNearby"), true);
         }
       } finally {
         locateBtn.disabled = false;
       }
     }
+
+
+    function refreshStopOptionLabels() {
+      Array.from(stopSelect.options || []).forEach(function (opt) {
+        if (!opt.value) {
+          if (!opt.dataset.keep) opt.textContent = t("chooseStop");
+          return;
+        }
+        const seq = String(opt.textContent).split(".")[0];
+        const name = placeText(opt.dataset.name, opt.dataset.nameEn) || opt.dataset.name || "";
+        opt.textContent = seq + ". " + name;
+      });
+      if (selected.stopId) {
+        const opt = stopSelect.selectedOptions[0];
+        if (opt) {
+          selected.stopName = placeText(opt.dataset.name, opt.dataset.nameEn) || opt.textContent;
+          selected.stopNameTc = opt.dataset.name || selected.stopNameTc || "";
+          selected.stopNameEn = opt.dataset.nameEn || selected.stopNameEn || "";
+          const lat = parseFloat(opt.dataset.lat);
+          const lng = parseFloat(opt.dataset.lng);
+          if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
+            showStopOnMap(lat, lng, selected.stopName);
+          }
+        }
+      }
+    }
+
+    function refreshLangSensitiveUi() {
+      applyStaticLang();
+      if (selected.destTc || selected.destEn) selected.dest = placeText(selected.destTc, selected.destEn);
+      if (routeCatalog && routeCatalog.length) {
+        renderSuggestions(uniqueSuggestions(routeInput.value || ""));
+      }
+      if (selected.op === "KMB" && selected.route) renderKmbDirections(selected.route);
+      else if (selected.op === "CTB" && selected.route) {
+        const entry = routeCatalog.find(function (row) {
+          return row.op === "CTB" && row.route === selected.route;
+        });
+        if (entry) renderCtbDirections(entry);
+      } else if (selected.op === "NLB" && selected.route) renderNlbDirections(selected.route);
+      else if (selected.op === "GMB" && selected.region && selected.route) {
+        loadGmbDirections(selected.region, selected.route);
+      }
+      refreshStopOptionLabels();
+      renderNearbyStops();
+      if (userMarker) {
+        userMarker.bindTooltip(t("youAreHere"), {
+          permanent: true,
+          direction: "bottom",
+          offset: [0, 8],
+          className: "you-tooltip"
+        });
+      }
+      if (selected.stopId && selected.op) loadEtas();
+    }
+
+    document.querySelectorAll(".lang-switch button").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        setLang(btn.getAttribute("data-lang"));
+      });
+    });
+    applyStaticLang();
 
     stopSelect.addEventListener("change", (event) => chooseStop(event.target.value));
     locateBtn.addEventListener("click", useMyLocation);
@@ -1427,10 +1749,10 @@
     });
 
     (async function start() {
-      etaStatus.textContent = "Loading official route lists…";
+      etaStatus.textContent = t("loadingRoutes");
       const loaders = [
-        ["KMB/LWB", loadKmbRoutes],
-        ["Citybus", loadCtbRoutes],
+        ["KMB", loadKmbRoutes],
+        ["CTB", loadCtbRoutes],
         ["NLB", loadNlbRoutes],
         ["GMB", loadGmbRouteCodes]
       ];
@@ -1444,14 +1766,14 @@
       }));
       routeCatalog = chunks.flat();
       if (!routeCatalog.length) {
-        etaStatus.textContent = "Could not load official route lists. Check your internet connection, then reopen this file.";
+        etaStatus.textContent = t("errRoutes");
         etaStatus.classList.add("error");
         return;
       }
       if (loadErrors.length) {
-        etaStatus.textContent = "Loaded routes, but failed for: " + loadErrors.join(", ") + ". Other operators still work.";
+        etaStatus.textContent = t("partialRoutes", { ops: loadErrors.map(opLabel).join(", ") });
       } else {
-        etaStatus.textContent = "Choose a stop to see live times.";
+        etaStatus.textContent = t("chooseStopForTimes");
       }
       // Warm NLB/CTB indexes in the background for faster nearby search
       ensureNlbStopIndex().catch(() => {});
