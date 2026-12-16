@@ -2,7 +2,8 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f4f1ea" />
   <title>This Stop · 呢個站</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
@@ -174,6 +175,342 @@
       background: var(--teal);
       color: #fff;
     }
+
+    /* ===== Polish pass (16 Dec 2026): layout, hierarchy, tap targets, safe areas ===== */
+    :root {
+      --bg: #f4f1ea;
+      --ink: #16202b;
+      --muted: #56606e;
+      --card: #ffffff;
+      --line: #e4dfd5;
+      --line-strong: #cfc8ba;
+      --teal: #0d5d59;
+      --teal-dark: #094542;
+      --teal-soft: #e3f1f0;
+      --shadow: 0 1px 2px rgba(22, 32, 43, 0.05), 0 6px 18px rgba(22, 32, 43, 0.05);
+      --radius: 18px;
+      --op-kmb: #b3261e;
+      --op-ctb: #1f4fa3;
+      --op-nlb: #a85a00;
+      --op-gmb: #1f7a34;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+      -webkit-tap-highlight-color: rgba(13, 93, 89, 0.12);
+    }
+    button, input, select { -webkit-tap-highlight-color: rgba(13, 93, 89, 0.12); }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid rgba(13, 93, 89, 0.35);
+      outline-offset: 2px;
+    }
+
+    header {
+      padding: calc(14px + var(--safe-top)) calc(16px + var(--safe-right)) 6px calc(16px + var(--safe-left));
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--teal);
+      padding-top: 8px;
+    }
+    .brand::before {
+      content: "";
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: var(--teal);
+      box-shadow: 0 0 0 3px var(--teal-soft);
+    }
+    h1 { margin: 10px 0 0; font-size: 28px; line-height: 1.2; letter-spacing: -0.01em; font-weight: 800; }
+    .lead { margin: 8px 0 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+
+    main {
+      padding: 10px calc(14px + var(--safe-right)) 24px calc(14px + var(--safe-left));
+      gap: 12px;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px;
+    }
+    .search-card { display: grid; gap: 14px; }
+    .field { min-width: 0; }
+    label { font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 6px; letter-spacing: 0.01em; }
+    input, select {
+      min-height: 48px;
+      padding: 10px 14px;
+      border: 1.5px solid var(--line-strong);
+      border-radius: 12px;
+      background: #fff;
+      font-size: 16px; /* prevents iOS zoom on focus */
+    }
+    input:focus, select:focus { border-color: var(--teal); outline: none; box-shadow: 0 0 0 3px var(--teal-soft); }
+    select:disabled { background: #f3f1ec; color: var(--muted); }
+
+    .locate-card { display: grid; gap: 8px; }
+    .locate-btn {
+      min-height: 50px;
+      border-radius: 14px;
+      font-size: 16px;
+      background: var(--teal);
+      border-color: var(--teal);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.15s ease, transform 0.05s ease;
+    }
+    .locate-btn:active { background: var(--teal-dark); transform: scale(0.99); }
+    .locate-btn .pin { font-size: 18px; line-height: 1; }
+
+    .suggestions, .directions { gap: 8px; }
+    .chip, .ghost {
+      min-height: 44px;
+      padding: 7px 14px;
+      border: 1.5px solid var(--line-strong);
+      background: #fff;
+      border-radius: 14px;
+      font-size: 15px;
+      line-height: 1.25;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .chip { text-align: left; }
+    .chip strong { font-size: 17px; font-weight: 800; letter-spacing: 0.01em; }
+    .chip:active, .ghost:active { background: var(--teal-soft); }
+    .chip.active, .ghost.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #fff;
+    }
+    .ghost { border-radius: 14px; text-align: left; font-size: 14px; font-weight: 600; }
+    .chip .op {
+      font-size: 11px;
+      font-weight: 700;
+      margin-top: 3px;
+      color: var(--muted);
+      opacity: 1;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .chip .op::before, .op-dot::before {
+      content: "";
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--op-color, var(--muted));
+      flex: none;
+    }
+    .chip.active .op { color: rgba(255, 255, 255, 0.92); opacity: 1; }
+    .chip.active .op::before { background: #fff; }
+    .op-KMB { --op-color: var(--op-kmb); }
+    .op-CTB { --op-color: var(--op-ctb); }
+    .op-NLB { --op-color: var(--op-nlb); }
+    .op-GMB { --op-color: var(--op-gmb); }
+
+    .chip-empty {
+      margin: 0;
+      padding: 10px 12px;
+      border: 1px dashed var(--line-strong);
+      border-radius: 12px;
+      color: var(--muted);
+      font-size: 13px;
+      width: 100%;
+    }
+
+    /* Recent routes */
+    .recent { display: grid; gap: 8px; }
+    .recent[hidden] { display: none; }
+    .recent-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .recent-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+    .link-btn {
+      border: 0;
+      background: transparent;
+      color: var(--teal);
+      font-size: 13px;
+      font-weight: 700;
+      min-height: 44px;
+      padding: 0 8px;
+      margin: -8px -8px -8px 0;
+      cursor: pointer;
+      border-radius: 10px;
+    }
+    .recent-chips .chip { background: var(--teal-soft); border-color: #c6e0de; }
+    .recent-chips .chip.active { background: var(--teal); border-color: var(--teal); }
+
+    .dir-empty { color: var(--muted); font-size: 13px; }
+
+    #map {
+      height: 38vh;
+      min-height: 230px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      z-index: 0;
+    }
+    .note { padding: 0 4px; }
+
+    /* Arrival times */
+    .etas { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px; }
+    .etas-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .etas h2 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 800; flex: 1; min-width: 0; word-break: keep-all; overflow-wrap: break-word; }
+    @media (max-width: 480px) {
+      .etas-head { flex-wrap: wrap; }
+      .etas h2 { flex: 1 1 100%; }
+      .refresh-btn { margin-left: auto; }
+    }
+    .refresh-btn {
+      flex: none;
+      min-height: 44px;
+      min-width: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1.5px solid var(--teal);
+      background: var(--teal-soft);
+      color: var(--teal);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .refresh-btn:disabled { opacity: 0.55; cursor: default; }
+    .refresh-btn .ico { display: inline-block; font-size: 17px; line-height: 1; }
+    .refresh-btn.spinning .ico { animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .refresh-btn.spinning .ico { animation: none; } }
+
+    .etas .status { margin: 6px 0 4px; font-size: 12.5px; }
+    .status.loading, .state-loading { display: flex; align-items: center; gap: 8px; }
+    .status.loading::before, .state-loading::before {
+      content: "";
+      width: 13px; height: 13px;
+      border-radius: 50%;
+      border: 2px solid var(--teal-soft);
+      border-top-color: var(--teal);
+      animation: spin 0.8s linear infinite;
+      flex: none;
+    }
+    .eta-state {
+      margin-top: 10px;
+      padding: 18px 14px;
+      border-radius: 14px;
+      background: #f7f5f0;
+      border: 1px dashed var(--line-strong);
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+    }
+    .eta-state.error { color: #8b2e2e; background: #fbf1f0; border-color: #e7c4c0; }
+    .eta-state[hidden] { display: none; }
+    .skeleton { display: grid; gap: 10px; margin-top: 10px; }
+    .skeleton[hidden] { display: none; }
+    .skeleton div {
+      height: 46px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #efede7 25%, #f7f6f2 50%, #efede7 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s linear infinite;
+    }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+
+    .eta-group { padding: 12px 0 4px; }
+    .eta-group-head { align-items: center; margin-bottom: 4px; }
+    .route-badge {
+      display: inline-block;
+      min-width: 52px;
+      text-align: center;
+      padding: 3px 10px;
+      border-radius: 10px;
+      background: var(--teal);
+      color: #fff !important;
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.25;
+      margin-right: 8px;
+      letter-spacing: 0.01em;
+    }
+    .route-no.route-badge { color: #fff; }
+    .eta-op {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-right: 6px;
+    }
+    .eta-dest { font-size: 15px; font-weight: 600; }
+    .eta-group-head .ghost { min-height: 40px; font-size: 13px; flex: none; }
+
+    .eta { align-items: center; padding: 10px 2px; }
+    .eta-left { min-width: 0; }
+    .eta-clock { font-size: 17px; font-weight: 700; }
+    .eta-to { color: var(--muted); font-size: 14px; }
+    .mins {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 1;
+      color: var(--teal);
+      flex: none;
+    }
+    .mins .mins-num { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .mins .mins-unit { font-size: 12px; font-weight: 700; margin-top: 3px; color: var(--muted); }
+    .mins.soon .mins-num { color: #b3541e; }
+    .mins.text-only { font-size: 15px; font-weight: 800; line-height: 1.25; text-align: right; max-width: 120px; white-space: normal; }
+    .mins.muted { color: var(--muted); }
+
+    #locateStatus:empty, #nearbyStops:empty { display: none; }
+    footer {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 0 calc(18px + var(--safe-right)) calc(28px + var(--safe-bottom)) calc(18px + var(--safe-left));
+    }
+
+    /* Password gate */
+    html:not(.unlocked) .gate {
+      padding: calc(24px + var(--safe-top)) calc(16px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(16px + var(--safe-left));
+      background: radial-gradient(120% 60% at 50% 0%, #e3f1f0 0%, var(--bg) 60%);
+    }
+    .gate-card { border-radius: 22px; box-shadow: 0 10px 30px rgba(22, 32, 43, 0.10); padding: 22px 20px 20px; }
+    .gate-card h1 { font-size: 26px; margin-top: 14px; }
+    .gate-card .lead { margin-bottom: 18px; }
+    .gate-card input { margin-top: 2px; }
+    #gateError { font-weight: 600; }
+
+    .lang-switch { border: 1.5px solid var(--line-strong); padding: 2px; gap: 2px; }
+    .lang-switch button {
+      min-height: 40px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 999px;
+    }
+    #routeSuggestions {
+      max-height: 172px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 2px;
+      margin: 6px -2px 0 !important;
+      scrollbar-width: thin;
+    }
+    .eta-group-head > div:first-child { display: flex; flex-wrap: wrap; align-items: center; row-gap: 4px; min-width: 0; }
+    .eta-dest { flex-basis: 100%; }
   </style>
 
   <script>
@@ -222,31 +559,47 @@
     <p class="lead" data-i18n="lead">搜尋官方九巴／龍運、城巴、嶼巴及綠色專線小巴路線。使用你的位置找出附近的九巴／龍運、城巴及嶼巴車站。地圖上的標記是車站位置，不是巴士即時位置。</p>
   </header>
   <main>
-    <div>
-      <button type="button" id="locateBtn" class="locate-btn" data-i18n="locate">使用我的位置</button>
-      <p id="locateStatus" class="status" style="margin:8px 0 0"></p>
-      <div id="nearbyStops" class="suggestions" style="margin-top:8px"></div>
+    <div class="card locate-card">
+      <button type="button" id="locateBtn" class="locate-btn"><span class="pin" aria-hidden="true">📍</span><span data-i18n="locate">使用我的位置</span></button>
+      <p id="locateStatus" class="status" style="margin:0"></p>
+      <div id="nearbyStops" class="suggestions"></div>
     </div>
-    <div>
+    <div class="card search-card">
+    <div class="field">
       <label for="routeInput" data-i18n="route">路線</label>
-      <input id="routeInput" data-i18n-placeholder="routePlaceholder" placeholder="輸入路線，例如 1 或 K12" autocomplete="off" />
+      <input id="routeInput" type="search" enterkeyhint="search" autocapitalize="characters" data-i18n-placeholder="routePlaceholder" placeholder="輸入路線，例如 1 或 K12" autocomplete="off" />
       <div id="routeSuggestions" class="suggestions" style="margin-top:8px"></div>
     </div>
-    <div>
+    <div id="recentBox" class="recent" hidden>
+      <div class="recent-head">
+        <span class="recent-title" data-i18n="recentRoutes">最近搜尋</span>
+        <button type="button" id="clearRecentBtn" class="link-btn" data-i18n="clearRecent">清除</button>
+      </div>
+      <div id="recentChips" class="suggestions recent-chips"></div>
+    </div>
+    <div class="field">
       <label data-i18n="direction">方向</label>
       <div id="directions" class="directions"></div>
     </div>
-    <div>
+    <div class="field">
       <label for="stopSelect" data-i18n="stop">車站</label>
       <select id="stopSelect" disabled>
         <option value="" data-i18n="chooseStop">選擇車站</option>
       </select>
     </div>
+    </div>
     <div id="map"></div>
     <p class="note" data-i18n="mapNote">地圖上的標記是官方開放數據中的巴士站位置，不是巴士目前的 GPS 位置。如果你分享位置，會另有標記顯示你在哪裏。</p>
-    <section class="etas">
-      <h2 id="etaHeading" data-i18n="arrivalTimes">到站時間</h2>
+    <section class="etas" aria-live="polite">
+      <div class="etas-head">
+        <h2 id="etaHeading" data-i18n="arrivalTimes">到站時間</h2>
+        <button type="button" id="refreshEtaBtn" class="refresh-btn" disabled>
+          <span class="ico" aria-hidden="true">↻</span><span data-i18n="refresh">更新</span>
+        </button>
+      </div>
       <p id="etaStatus" class="status" data-i18n="chooseStopForTimes">選擇車站以查看實時到站時間。</p>
+      <div id="etaSkeleton" class="skeleton" hidden aria-hidden="true"><div></div><div></div><div></div></div>
+      <div id="etaState" class="eta-state" hidden></div>
       <div id="etaList"></div>
     </section>
   </main>
@@ -292,6 +645,18 @@
 
     const I18N = {
       en: {
+        recentRoutes: "Recent routes",
+        clearRecent: "Clear",
+        refresh: "Refresh",
+        loadingTimes: "Loading arrival times…",
+        refreshing: "Updating…",
+        noEtasTitle: "No arrival estimates right now",
+        errEtasTitle: "Could not load arrival times",
+        tryRefresh: "Tap Refresh to try again.",
+        noRouteMatch: "No route matches “{q}”.",
+        pickDirection: "Choose a direction.",
+        minShort: "min",
+        minLater: "",
         gateTitle: "Enter password",
         gateLead: "Enter the password to continue",
         password: "Password",
@@ -359,6 +724,18 @@
         "region.NT": "New Territories"
       },
       zh: {
+        recentRoutes: "最近搜尋",
+        clearRecent: "清除",
+        refresh: "更新",
+        loadingTimes: "正在載入到站時間…",
+        refreshing: "正在更新…",
+        noEtasTitle: "現時沒有到站預測",
+        errEtasTitle: "未能載入到站時間",
+        tryRefresh: "請按「更新」再試一次。",
+        noRouteMatch: "沒有符合「{q}」的路線。",
+        pickDirection: "請選擇方向。",
+        minShort: "分鐘後",
+        minLater: "",
         gateTitle: "請輸入密碼",
         gateLead: "輸入密碼後繼續",
         password: "密碼",
@@ -518,6 +895,12 @@
     const etaHeading = document.getElementById("etaHeading");
     const etaStatus = document.getElementById("etaStatus");
     const etaList = document.getElementById("etaList");
+    const etaState = document.getElementById("etaState");
+    const etaSkeleton = document.getElementById("etaSkeleton");
+    const refreshEtaBtn = document.getElementById("refreshEtaBtn");
+    const recentBox = document.getElementById("recentBox");
+    const recentChips = document.getElementById("recentChips");
+    const clearRecentBtn = document.getElementById("clearRecentBtn");
     const locateBtn = document.getElementById("locateBtn");
     const locateStatus = document.getElementById("locateStatus");
     const nearbyStopsEl = document.getElementById("nearbyStops");
@@ -566,10 +949,11 @@
       const mins = Math.floor((eta - new Date()) / 60000);
       const clock = eta.toLocaleTimeString(currentLang === "zh" ? "zh-HK" : "en-HK", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Hong_Kong" });
       let text;
-      if (mins < 0) text = t("due");
-      else if (mins < 1) text = t("arriving");
-      else text = t("inMin", { n: mins });
-      return { clock, text };
+      let kind;
+      if (mins < 0) { text = t("due"); kind = "due"; }
+      else if (mins < 1) { text = t("arriving"); kind = "arriving"; }
+      else { text = t("inMin", { n: mins }); kind = "minutes"; }
+      return { clock, text, mins, kind };
     }
 
     function nlbTimeToIso(value) {
@@ -739,6 +1123,60 @@
       return matched.slice(0, 16);
     }
 
+    const RECENT_KEY = "thisStopRecentRoutes";
+    const RECENT_MAX = 6;
+
+    function readRecentRoutes() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+        if (!Array.isArray(raw)) return [];
+        return raw.filter((item) => item && typeof item.route === "string" && ["KMB", "CTB", "NLB", "GMB"].includes(item.op)).slice(0, RECENT_MAX);
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function rememberRecentRoute(entry) {
+      if (!entry || !entry.op || !entry.route) return;
+      const item = { op: entry.op, route: String(entry.route), region: entry.op === "GMB" ? (entry.region || "") : "" };
+      const key = suggestionKey(item);
+      const list = readRecentRoutes().filter((old) => suggestionKey(old) !== key);
+      list.unshift(item);
+      try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, RECENT_MAX))); } catch (e) {}
+      renderRecentRoutes();
+    }
+
+    function renderRecentRoutes() {
+      if (!recentBox || !recentChips) return;
+      const list = readRecentRoutes();
+      recentChips.innerHTML = "";
+      recentBox.hidden = !list.length;
+      list.forEach((saved) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip" + (sameSelection(saved) && etaMode === "route" ? " active" : "");
+        const title = document.createElement("strong");
+        title.textContent = saved.route;
+        btn.appendChild(title);
+        const op = document.createElement("span");
+        op.className = "op op-" + saved.op;
+        op.textContent = saved.op === "GMB"
+          ? (opLabel("GMB") + " · " + regionLabel(saved.region))
+          : opLabel(saved.op);
+        btn.appendChild(op);
+        btn.addEventListener("click", () => {
+          const live = routeCatalog.find((item) => suggestionKey(item) === suggestionKey(saved));
+          chooseRouteEntry(live || saved);
+        });
+        recentChips.appendChild(btn);
+      });
+    }
+
+    function clearRecentRoutes() {
+      try { localStorage.removeItem(RECENT_KEY); } catch (e) {}
+      renderRecentRoutes();
+    }
+
     function variantsForSuggestion(entry) {
       if (entry.op === "GMB") {
         return routeCatalog.filter((item) => item.op === "GMB" && item.region === entry.region && item.route === entry.route);
@@ -754,6 +1192,16 @@
 
     function renderSuggestions(entries) {
       routeSuggestions.innerHTML = "";
+      if (!entries.length) {
+        const empty = document.createElement("p");
+        empty.className = "chip-empty";
+        const q = routeInput.value.trim();
+        empty.textContent = routeCatalog.length
+          ? t("noRouteMatch", { q })
+          : (loadErrors.length >= 4 ? t("errRoutes") : t("loadingRoutes"));
+        routeSuggestions.appendChild(empty);
+        return;
+      }
       entries.forEach((entry) => {
         const btn = document.createElement("button");
         btn.type = "button";
@@ -762,7 +1210,7 @@
         title.textContent = entry.route;
         btn.appendChild(title);
         const op = document.createElement("span");
-        op.className = "op";
+        op.className = "op op-" + entry.op;
         op.textContent = entry.op === "GMB"
           ? (opLabel("GMB") + " · " + regionLabel(entry.region))
           : opLabel(entry.op);
@@ -773,6 +1221,7 @@
     }
 
     async function chooseRouteEntry(entry) {
+      rememberRecentRoute(entry);
       etaMode = "route";
       selected.op = entry.op;
       selected.route = entry.route;
@@ -907,6 +1356,7 @@
       selected.routeSeq = item.routeSeq ? String(item.routeSeq) : "";
       selected.region = item.region || "";
       selected.dest = placeText(item.dest_tc, item.dest_en);
+      renderRecentRoutes();
       selected.destTc = item.dest_tc || "";
       selected.destEn = item.dest_en || "";
       selected.stopSeq = "";
@@ -1149,10 +1599,17 @@
       const row = document.createElement("div");
       row.className = "eta";
       const left = document.createElement("div");
+      left.className = "eta-left";
       const strong = document.createElement("strong");
+      strong.className = "eta-clock";
       strong.textContent = label.clock || "—";
       left.appendChild(strong);
-      if (item.dest && etaMode === "route") left.appendChild(document.createTextNode(" to " + item.dest));
+      if (item.dest && etaMode === "route") {
+        const to = document.createElement("span");
+        to.className = "eta-to";
+        to.textContent = " " + t("to") + " " + item.dest;
+        left.appendChild(to);
+      }
       if (remark) {
         const rmk = document.createElement("div");
         rmk.className = "remark";
@@ -1161,7 +1618,22 @@
       }
       const mins = document.createElement("div");
       mins.className = "mins";
-      mins.textContent = label.text;
+      if (label.kind === "minutes") {
+        if (label.mins <= 3) mins.classList.add("soon");
+        const num = document.createElement("span");
+        num.className = "mins-num";
+        num.textContent = String(label.mins);
+        const unit = document.createElement("span");
+        unit.className = "mins-unit";
+        unit.textContent = t("minShort");
+        mins.appendChild(num);
+        mins.appendChild(unit);
+        mins.setAttribute("aria-label", label.text);
+      } else {
+        mins.classList.add("text-only");
+        if (!label.clock) mins.classList.add("muted");
+        mins.textContent = label.text;
+      }
       row.appendChild(left);
       row.appendChild(mins);
       parent.appendChild(row);
@@ -1185,16 +1657,37 @@
         return String(a.route || "").localeCompare(String(b.route || ""), "en", { numeric: true });
       });
       groups.forEach((group) => {
+        group.etas.sort((a, b) => {
+          const ta = a.eta ? new Date(a.eta).getTime() : NaN;
+          const tb = b.eta ? new Date(b.eta).getTime() : NaN;
+          const aOk = !Number.isNaN(ta);
+          const bOk = !Number.isNaN(tb);
+          if (aOk && bOk) return ta - tb;
+          if (aOk) return -1;
+          if (bOk) return 1;
+          return 0;
+        });
         const wrap = document.createElement("div");
         wrap.className = "eta-group";
         const head = document.createElement("div");
         head.className = "eta-group-head";
         const title = document.createElement("div");
         const routeNo = document.createElement("strong");
-        routeNo.className = "route-no";
+        routeNo.className = "route-no route-badge";
         routeNo.textContent = group.route || "";
         title.appendChild(routeNo);
-        title.appendChild(document.createTextNode(" " + (group.opLabel || "") + (group.dest ? " " + t("to") + " " + group.dest : "")));
+        if (group.opLabel) {
+          const opEl = document.createElement("span");
+          opEl.className = "eta-op op-dot op-" + (group.op || "");
+          opEl.textContent = group.opLabel;
+          title.appendChild(opEl);
+        }
+        if (group.dest) {
+          const destEl = document.createElement("span");
+          destEl.className = "eta-dest";
+          destEl.textContent = t("to") + " " + group.dest;
+          title.appendChild(destEl);
+        }
         if (group.sub) {
           const extra = document.createElement("div");
           extra.className = "remark";
@@ -1216,32 +1709,86 @@
       });
     }
 
+    let etaRequestSeq = 0;
+    let etaHasContent = false;
+
+    function setEtaState(kind, text) {
+      if (!etaState) return;
+      if (!kind) {
+        etaState.hidden = true;
+        etaState.textContent = "";
+        return;
+      }
+      etaState.hidden = false;
+      etaState.className = "eta-state" + (kind === "error" ? " error" : "") + (kind === "loading" ? " state-loading" : "");
+      etaState.textContent = text || "";
+    }
+
+    function setEtaBusy(busy, firstLoad) {
+      if (refreshEtaBtn) {
+        refreshEtaBtn.disabled = busy || !selected.stopId || !selected.op;
+        refreshEtaBtn.classList.toggle("spinning", busy);
+        refreshEtaBtn.setAttribute("aria-busy", busy ? "true" : "false");
+      }
+      if (etaSkeleton) etaSkeleton.hidden = !(busy && firstLoad);
+    }
+
     async function loadEtas() {
       if (!selected.stopId || !selected.op) return;
+      if (etaMode !== "stop" && !selected.route) return;
+      const seq = ++etaRequestSeq;
+      const stopAtStart = selected.op + "|" + selected.stopId + "|" + etaMode + "|" + selected.route;
       if (etaMode === "stop") {
         etaHeading.textContent = t("busesAt", { stop: displayStopName(), op: opLabel(selected.op) });
-      } else if (!selected.route) {
-        return;
       } else {
         etaHeading.textContent = t("routeAtStop", { op: opLabel(selected.op), route: selected.route, stop: displayStopName() });
       }
+      const firstLoad = !etaHasContent || !etaList.children.length;
+      if (firstLoad) {
+        etaList.innerHTML = "";
+        setEtaState(null);
+      }
       etaStatus.classList.remove("error");
+      etaStatus.classList.add("loading");
+      etaStatus.textContent = firstLoad ? t("loadingTimes") : t("refreshing");
+      setEtaBusy(true, firstLoad);
       try {
         let groups = [];
         if (etaMode === "stop") groups = await loadStopModeEtas();
         else groups = await loadRouteModeEtas();
+        if (seq !== etaRequestSeq) return; // a newer request replaced this one
+        etaStatus.classList.remove("loading");
         const checked = checkedAtLabel();
+        etaHasContent = true;
         if (!groups.length || groups.every((g) => !g.etas.length)) {
           etaList.innerHTML = "";
-          etaStatus.textContent = t("noEtas", { time: checked });
+          etaStatus.textContent = "";
+          const subs = groups.map((g) => g.sub).filter(Boolean);
+          setEtaState("empty", t("noEtas", { time: checked }) + (subs.length ? " " + subs.join(" · ") : ""));
           return;
         }
+        setEtaState(null);
         etaStatus.textContent = t("etasChecked", { time: checked });
         renderEtaGroups(groups);
       } catch (err) {
-        etaStatus.textContent = t("errEtas");
+        if (seq !== etaRequestSeq) return;
+        etaStatus.classList.remove("loading");
+        etaStatus.textContent = "";
         etaStatus.classList.add("error");
+        if (!etaList.children.length) {
+          setEtaState("error", t("errEtasTitle") + " " + t("tryRefresh"));
+        } else {
+          etaStatus.textContent = t("errEtas");
+        }
+      } finally {
+        if (seq === etaRequestSeq) setEtaBusy(false, false);
       }
+    }
+
+    async function manualRefreshEtas() {
+      if (!selected.stopId || !selected.op) return;
+      await loadEtas();
+      startRefresh(); // restart the 60-second cycle after a manual refresh
     }
 
     async function loadRouteModeEtas() {
@@ -1251,7 +1798,7 @@
         const buses = payload.data || [];
         return [{
           route: selected.route,
-          opLabel: opLabel("KMB"),
+          op: "KMB", opLabel: opLabel("KMB"),
           dest: selected.dest,
           etas: buses.map((item) => ({
             eta: item.eta,
@@ -1266,7 +1813,7 @@
         if (selected.bound) buses = buses.filter((item) => item.dir === selected.bound);
         return [{
           route: selected.route,
-          opLabel: opLabel("CTB"),
+          op: "CTB", opLabel: opLabel("CTB"),
           dest: selected.dest,
           etas: buses.map((item) => ({
             eta: item.eta,
@@ -1280,7 +1827,7 @@
         const buses = payload.estimatedArrivals || [];
         return [{
           route: selected.route,
-          opLabel: opLabel("NLB"),
+          op: "NLB", opLabel: opLabel("NLB"),
           dest: selected.dest,
           etas: buses.map((item) => ({
             eta: nlbTimeToIso(item.estimatedArrivalTime),
@@ -1295,7 +1842,7 @@
         const buses = data.enabled === false ? [] : (data.eta || []);
         return [{
           route: selected.route,
-          opLabel: opLabel("GMB"),
+          op: "GMB", opLabel: opLabel("GMB"),
           dest: selected.dest,
           sub: data.enabled === false ? (placeText(data.description_tc, data.description_en) || t("etaUnavailable")) : "",
           etas: buses.map((item) => ({
@@ -1323,7 +1870,7 @@
           const first = rows[0];
           return {
             route: first.route,
-            opLabel: opLabel("KMB"),
+            op: "KMB", opLabel: opLabel("KMB"),
             dest: placeText(first.dest_tc, first.dest_en),
             sub: String(first.service_type) !== "1" ? (t("directionN", { n: first.service_type })) : "",
             etas: rows.map((item) => ({
@@ -1353,7 +1900,7 @@
             const first = rows[0];
             groups.push({
               route: first.route,
-              opLabel: opLabel("CTB"),
+              op: "CTB", opLabel: opLabel("CTB"),
               dest: placeText(first.dest_tc, first.dest_en),
               etas: rows.map((item) => ({
                 eta: item.eta,
@@ -1377,14 +1924,14 @@
           if (!buses.length && !meta) return;
           groups.push({
             route: meta ? meta.route : String(routeId),
-            opLabel: opLabel("NLB"),
+            op: "NLB", opLabel: opLabel("NLB"),
             dest: meta ? placeText(meta.dest_tc, meta.dest_en) : "",
             etas: buses.map((item) => ({
               eta: nlbTimeToIso(item.estimatedArrivalTime),
               dest: meta ? placeText(meta.dest_tc, meta.dest_en) : "",
               remark: item.routeVariantName || ""
             })),
-            follow: meta ? (() => chooseDirection(meta)) : null
+            follow: meta ? (() => { rememberRecentRoute(meta); return chooseDirection(meta); }) : null
           });
         });
         return groups;
@@ -1396,7 +1943,7 @@
           const etas = row.enabled === false ? [] : (row.eta || []);
           return {
             route: selected.route || String(row.route_id),
-            opLabel: opLabel("GMB"),
+            op: "GMB", opLabel: opLabel("GMB"),
             dest: selected.dest || "",
             sub: row.enabled === false ? (placeText(row.description_tc, row.description_en) || t("etaUnavailable")) : t("directionN", { n: row.route_seq }),
             etas: etas.map((item) => ({
@@ -1413,12 +1960,12 @@
       const item = routeCatalog.find((row) => row.op === "KMB" && row.route === String(route) && row.bound === dir && String(row.serviceType) === String(serviceType))
         || routeCatalog.find((row) => row.op === "KMB" && row.route === String(route) && row.bound === dir)
         || routeCatalog.find((row) => row.op === "KMB" && row.route === String(route));
-      if (item) await chooseDirection(item);
+      if (item) { rememberRecentRoute(item); await chooseDirection(item); }
     }
 
     async function followCtb(route, dir) {
       const entry = routeCatalog.find((row) => row.op === "CTB" && row.route === String(route));
-      if (entry) await chooseDirection(Object.assign({}, entry, { bound: dir || "O" }));
+      if (entry) { rememberRecentRoute(entry); await chooseDirection(Object.assign({}, entry, { bound: dir || "O" })); }
     }
 
     function startRefresh() {
@@ -1548,7 +2095,7 @@
         title.textContent = stopLabel(stop);
         btn.appendChild(title);
         const op = document.createElement("span");
-        op.className = "op";
+        op.className = "op op-" + stop.op;
         op.textContent = opLabel(stop.op) + " · " + t("metres", { n: Math.round(stop.distance) });
         btn.appendChild(op);
         btn.addEventListener("click", () => chooseNearbyStop(stop));
@@ -1573,6 +2120,7 @@
       selected.dest = "";
       showStopOnMap(stop.lat, stop.lng, stopLabel(stop) + " · " + opLabel(stop.op));
       renderNearbyStops();
+      renderRecentRoutes();
       setLocateMessage(t("showingTimes", { stop: stopLabel(stop), op: opLabel(stop.op) }));
       loadEtas();
       startRefresh();
@@ -1718,6 +2266,7 @@
       }
       refreshStopOptionLabels();
       renderNearbyStops();
+      renderRecentRoutes();
       if (userMarker) {
         userMarker.bindTooltip(t("youAreHere"), {
           permanent: true,
@@ -1738,6 +2287,9 @@
 
     stopSelect.addEventListener("change", (event) => chooseStop(event.target.value));
     locateBtn.addEventListener("click", useMyLocation);
+    if (refreshEtaBtn) refreshEtaBtn.addEventListener("click", manualRefreshEtas);
+    if (clearRecentBtn) clearRecentBtn.addEventListener("click", clearRecentRoutes);
+    renderRecentRoutes();
     routeInput.addEventListener("input", () => {
       renderSuggestions(uniqueSuggestions(routeInput.value));
     });
@@ -1765,7 +2317,10 @@
         }
       }));
       routeCatalog = chunks.flat();
+      renderRecentRoutes();
       if (!routeCatalog.length) {
+        loadErrors = ["KMB", "CTB", "NLB", "GMB"];
+        renderSuggestions([]);
         etaStatus.textContent = t("errRoutes");
         etaStatus.classList.add("error");
         return;
