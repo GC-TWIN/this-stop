@@ -4,7 +4,13 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#f4f1ea" />
-  <title>This Stop · 呢個站</title>
+  <!-- Home Screen web app: open without Safari's top and bottom bars when launched from the Home Screen icon -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="This Stop" />
+  <title>This Stop</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
@@ -78,8 +84,8 @@
     }
     .locate-btn:disabled { opacity: 0.7; cursor: wait; }
     #map {
-      height: 42vh;
-      min-height: 220px;
+      height: 32vh;
+      min-height: 168px;
       border-radius: 16px;
       border: 1px solid var(--line);
     }
@@ -248,6 +254,7 @@
       padding: 14px;
     }
     .search-card { display: grid; gap: 14px; }
+    #routeChoiceCard[hidden] { display: none !important; }
     .field { min-width: 0; }
     label { font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 6px; letter-spacing: 0.01em; }
     input, select {
@@ -354,8 +361,8 @@
     .dir-empty { color: var(--muted); font-size: 13px; }
 
     #map {
-      height: 38vh;
-      min-height: 230px;
+      height: 29vh;
+      min-height: 175px;
       border-radius: var(--radius);
       border: 1px solid var(--line);
       box-shadow: var(--shadow);
@@ -606,6 +613,61 @@
     .kp-arrow svg { width: 26px; height: 26px; }
     .kp-arrow:disabled { opacity: 0.3; cursor: default; }
     body { padding-bottom: calc(var(--kp-space, 0px)); }
+    /* Collapse/expand control for the "use my location" section */
+    .locate-row { display: flex; align-items: stretch; gap: 8px; }
+    .locate-row .locate-btn { flex: 1 1 auto; min-width: 0; }
+    .locate-collapse-btn {
+      flex: none;
+      width: 50px;
+      min-height: 50px;
+      padding: 0;
+      border-radius: 14px;
+      border: 1.5px solid var(--line-strong, #b8c2cc);
+      background: #fff;
+      color: var(--teal, #0f766e);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .locate-collapse-btn:active { transform: scale(0.97); }
+    .locate-collapse-btn svg { width: 26px; height: 26px; transition: transform 0.18s ease; }
+    .locate-card.collapsed .locate-collapse-btn svg { transform: rotate(180deg); }
+    .locate-body { display: grid; gap: 8px; }
+    .locate-card.collapsed .locate-body { display: none; }
+
+    /* Hide buttons for the route choice card and the keypad */
+    .choice-card-head {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      margin: -6px -4px -8px 0;
+    }
+    .hide-btn {
+      min-height: 44px;
+      min-width: 64px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 1.5px solid var(--line-strong, #b8c2cc);
+      background: #fff;
+      color: var(--ink, #1d2430);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .kp-top {
+      max-width: 560px;
+      margin: 0 auto 6px;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .kp-hide {
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(22, 32, 43, 0.14);
+      border-color: #bcc8d6;
+    }
   </style>
 
 
@@ -655,11 +717,8 @@
     <p class="lead" data-i18n="lead">搜尋官方九巴／龍運、城巴、嶼巴及綠色專線小巴路線。使用你的位置找出附近的九巴／龍運、城巴及嶼巴車站。地圖上的標記是車站位置，不是巴士即時位置。</p>
   </header>
   <main>
-    <div class="card locate-card">
-      <button type="button" id="locateBtn" class="locate-btn"><span class="pin" aria-hidden="true">📍</span><span data-i18n="locate">使用我的位置</span></button>
-      <p id="locateStatus" class="status" style="margin:0"></p>
-      <div id="nearbyStops" class="suggestions"></div>
-    </div>
+    <div id="map"></div>
+    <p class="note" data-i18n="mapNote">地圖上的標記是官方開放數據中的巴士站位置，不是巴士目前的 GPS 位置。如果你分享位置，會另有標記顯示你在哪裏。</p>
     <div class="card search-card">
     <div class="field">
       <label id="routeLabel" data-i18n="route">路線</label>
@@ -668,7 +727,6 @@
         <span id="routeDisplayText" class="route-display-text"></span>
         <span id="routeDisplayHint" class="route-display-hint" data-i18n="routeHint">輸入路線號碼</span>
       </div>
-      <div id="routeSuggestions" class="suggestions" style="margin-top:8px"></div>
     </div>
     <div id="recentBox" class="recent" hidden>
       <div class="recent-head">
@@ -677,6 +735,12 @@
       </div>
       <div id="recentChips" class="suggestions recent-chips"></div>
     </div>
+    </div>
+    <div class="card search-card" id="routeChoiceCard" hidden>
+      <div class="choice-card-head">
+        <button type="button" id="hideRouteChoiceBtn" class="hide-btn" data-i18n="hide" aria-controls="routeChoiceCard">隱藏</button>
+      </div>
+      <div id="routeSuggestions" class="suggestions" style="margin-top:8px"></div>
     <div class="field">
       <label data-i18n="direction">方向</label>
       <div id="directions" class="directions"></div>
@@ -688,8 +752,18 @@
       </select>
     </div>
     </div>
-    <div id="map"></div>
-    <p class="note" data-i18n="mapNote">地圖上的標記是官方開放數據中的巴士站位置，不是巴士目前的 GPS 位置。如果你分享位置，會另有標記顯示你在哪裏。</p>
+    <div class="card locate-card">
+      <div class="locate-row">
+        <button type="button" id="locateBtn" class="locate-btn"><span class="pin" aria-hidden="true">📍</span><span data-i18n="locate">使用我的位置</span></button>
+        <button type="button" id="locateCollapseBtn" class="locate-collapse-btn" aria-expanded="true" aria-controls="locateBody" aria-label="收起" title="收起">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14.5l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div id="locateBody" class="locate-body">
+        <p id="locateStatus" class="status" style="margin:0"></p>
+        <div id="nearbyStops" class="suggestions"></div>
+      </div>
+    </div>
     <section class="etas" aria-live="polite">
       <div class="etas-head">
         <h2 id="etaHeading" data-i18n="arrivalTimes">到站時間</h2>
@@ -704,6 +778,9 @@
     </section>
   </main>
   <div id="routeKeypad" class="route-keypad" role="group" aria-labelledby="routeLabel">
+    <div class="kp-top">
+      <button type="button" id="hideKeypadBtn" class="hide-btn kp-hide" data-action="hide-keypad" data-i18n="hide" aria-controls="routeKeypad">隱藏</button>
+    </div>
     <div class="kp-inner">
       <div class="kp-digits">
         <button type="button" class="kp-key kp-digit" data-key="1">1</button>
@@ -799,6 +876,9 @@
         route: "Route",
         routePlaceholder: "Type a route, e.g. 1 or K12",
         routeHint: "Enter route number",
+        hide: "Hide",
+        collapseLocate: "Collapse",
+        expandLocate: "Expand",
         keyDelete: "Delete last character",
         keyBack: "Clear route and show all routes",
         lettersUp: "Previous letters",
@@ -883,6 +963,9 @@
         route: "路線",
         routePlaceholder: "輸入路線，例如 1 或 K12",
         routeHint: "輸入路線號碼",
+        hide: "隱藏",
+        collapseLocate: "收起",
+        expandLocate: "展開",
         keyDelete: "刪除最後一個字元",
         keyBack: "清除路線並顯示所有路線",
         lettersUp: "較前的字母",
@@ -1365,6 +1448,7 @@
     }
 
     async function chooseRouteEntry(entry) {
+      if (typeof window.__showRouteChoiceCard === "function") window.__showRouteChoiceCard();
       rememberRecentRoute(entry);
       etaMode = "route";
       selected.op = entry.op;
@@ -2122,8 +2206,61 @@
       locateStatus.classList.toggle("error", !!isError);
     }
 
+    // Stop-location cache (IndexedDB) so repeat visits do not download the
+    // stop lists again. Entries expire after 7 days. Failures fall back to network.
+    const STOP_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+    function openStopCacheDb() {
+      return new Promise((resolve) => {
+        try {
+          if (!window.indexedDB) return resolve(null);
+          const req = indexedDB.open("thisStopStopCache", 1);
+          req.onupgradeneeded = () => { req.result.createObjectStore("stops"); };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+          req.onblocked = () => resolve(null);
+        } catch (e) { resolve(null); }
+      });
+    }
+    async function readStopCache(key) {
+      const db = await openStopCacheDb();
+      if (!db) return null;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction("stops", "readonly");
+          const req = tx.objectStore("stops").get(key);
+          req.onsuccess = () => {
+            const row = req.result;
+            if (row && Array.isArray(row.list) && row.list.length && Date.now() - row.savedAt < STOP_CACHE_TTL_MS) resolve(row.list);
+            else resolve(null);
+          };
+          req.onerror = () => resolve(null);
+        } catch (e) { resolve(null); }
+      });
+    }
+    async function writeStopCache(key, list) {
+      if (!Array.isArray(list) || !list.length) return;
+      const db = await openStopCacheDb();
+      if (!db) return;
+      try {
+        const tx = db.transaction("stops", "readwrite");
+        tx.objectStore("stops").put({ savedAt: Date.now(), list }, key);
+      } catch (e) {}
+    }
+
+    let kmbIndexPromise = null;
     async function ensureKmbStopIndex() {
       if (kmbStops) return kmbStops;
+      if (kmbIndexPromise) return kmbIndexPromise;
+      kmbIndexPromise = (async () => {
+        const cached = await readStopCache("kmb");
+        if (cached) { kmbStops = cached; return kmbStops; }
+        const list = await downloadKmbStopIndex();
+        writeStopCache("kmb", list);
+        return list;
+      })().catch((err) => { kmbIndexPromise = null; throw err; });
+      return kmbIndexPromise;
+    }
+    async function downloadKmbStopIndex() {
       const payload = await fetchJson(API.KMB + "/stop");
       kmbStops = (payload.data || []).map((item) => ({
         op: "KMB",
@@ -2140,6 +2277,8 @@
       if (ctbStops) return Promise.resolve(ctbStops);
       if (ctbIndexPromise) return ctbIndexPromise;
       ctbIndexPromise = (async () => {
+        const cached = await readStopCache("ctb");
+        if (cached) { ctbStops = cached; return ctbStops; }
         const routes = routeCatalog.filter((item) => item.op === "CTB");
         const routeMap = new Map(); // stopId -> {routes:Set of route|dir, stub}
         await mapLimit(routes, 10, async (item) => {
@@ -2175,6 +2314,7 @@
           }
         });
         ctbStops = details.filter((stop) => stop && !Number.isNaN(stop.lat) && !Number.isNaN(stop.lng));
+        writeStopCache("ctb", ctbStops);
         return ctbStops;
       })().catch((err) => {
         ctbIndexPromise = null;
@@ -2187,6 +2327,8 @@
       if (nlbStops) return Promise.resolve(nlbStops);
       if (nlbIndexPromise) return nlbIndexPromise;
       nlbIndexPromise = (async () => {
+        const cached = await readStopCache("nlb");
+        if (cached) { nlbStops = cached; return nlbStops; }
         const routes = routeCatalog.filter((item) => item.op === "NLB");
         const map = new Map();
         await mapLimit(routes, 10, async (item) => {
@@ -2209,6 +2351,7 @@
           });
         });
         nlbStops = Array.from(map.values()).filter((stop) => !Number.isNaN(stop.lat) && !Number.isNaN(stop.lng));
+        writeStopCache("nlb", nlbStops);
         return nlbStops;
       })().catch((err) => {
         nlbIndexPromise = null;
@@ -2289,9 +2432,11 @@
     function getPosition() {
       return new Promise((resolve, reject) => {
         navigator.geolocation.getCurrentPosition(resolve, reject, {
-          enableHighAccuracy: true,
+          // Faster response: accept a recent cached position (up to 2 minutes)
+          // and do not force GPS-grade accuracy; 350 m nearby radius tolerates this.
+          enableHighAccuracy: false,
           timeout: 15000,
-          maximumAge: 10000
+          maximumAge: 120000
         });
       });
     }
@@ -2309,6 +2454,12 @@
       }
       locateBtn.disabled = true;
       setLocateMessage(t("findingLocation"));
+      // Start loading stop lists while the phone is finding the position.
+      const earlyKmb = ensureKmbStopIndex().catch(() => null);
+      if (routeCatalog && routeCatalog.length) {
+        ensureCtbStopIndex().catch(() => null);
+        ensureNlbStopIndex().catch(() => null);
+      }
       try {
         const pos = await getPosition();
         const lat = pos.coords.latitude;
@@ -2320,29 +2471,48 @@
         fitMapToMarkers(NaN, NaN);
 
         setLocateMessage(t("loadingStopsNearby"));
+        // Load the three operators in parallel and show nearby stops as soon as
+        // each operator's list is ready. Final message and auto-select of a
+        // single stop wait until every operator has finished.
         const lists = [];
         const nearbyErrors = [];
-        try {
-          lists.push(await ensureKmbStopIndex());
-        } catch (err) {
-          nearbyErrors.push("KMB/LWB");
-        }
-        try {
-          setLocateMessage(t("loadingCtbIndex"));
-          lists.push(await ensureCtbStopIndex());
-        } catch (err) {
-          nearbyErrors.push("CTB");
-        }
-        try {
-          lists.push(await ensureNlbStopIndex());
-        } catch (err) {
-          nearbyErrors.push("NLB");
-        }
+        let pendingOps = 3;
+        let userChoseNearby = false;
+        const nearbyClickWatch = () => { userChoseNearby = true; };
+        nearbyStopsEl.addEventListener("click", nearbyClickWatch);
+        const showPartial = () => {
+          if (userChoseNearby) return;
+          nearbyStops = findNearbyFromIndexes(lat, lng, lists);
+          renderNearbyStops();
+          if (nearbyStops.length && pendingOps > 0) {
+            setLocateMessage(t("foundN", { n: nearbyStops.length }));
+          }
+        };
+        const jobs = [
+          ["KMB/LWB", ensureKmbStopIndex],
+          ["CTB", ensureCtbStopIndex],
+          ["NLB", ensureNlbStopIndex]
+        ].map(async ([label, fn]) => {
+          try {
+            const list = await fn();
+            lists.push(list);
+          } catch (err) {
+            nearbyErrors.push(label);
+          }
+          pendingOps--;
+          showPartial();
+        });
+        await Promise.all(jobs);
+        nearbyStopsEl.removeEventListener("click", nearbyClickWatch);
         if (nearbyErrors.length && !lists.some((list) => list && list.length)) {
           setLocateMessage(t("errNearbyOps", { ops: nearbyErrors.map(opLabel).join(", ") }), true);
           return;
         }
 
+        if (userChoseNearby) {
+          // Keep the stop the user already tapped from the partial list.
+          return;
+        }
         nearbyStops = findNearbyFromIndexes(lat, lng, lists);
         renderNearbyStops();
         if (!nearbyStops.length) {
@@ -2431,6 +2601,32 @@
 
     stopSelect.addEventListener("change", (event) => chooseStop(event.target.value));
     locateBtn.addEventListener("click", useMyLocation);
+
+    // Collapse/expand the "use my location" section. Collapsed keeps the
+    // 使用我的位置 button visible and folds away the status and nearby stops.
+    // Pressing 使用我的位置 while collapsed expands the section so results show.
+    (function () {
+      const locateCard = document.querySelector(".locate-card");
+      const collapseBtn = document.getElementById("locateCollapseBtn");
+      if (!locateCard || !collapseBtn) return;
+      function setLocateCollapsed(collapsed) {
+        locateCard.classList.toggle("collapsed", collapsed);
+        collapseBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        const label = t(collapsed ? "expandLocate" : "collapseLocate");
+        collapseBtn.setAttribute("aria-label", label);
+        collapseBtn.setAttribute("title", label);
+      }
+      collapseBtn.addEventListener("click", () => {
+        setLocateCollapsed(!locateCard.classList.contains("collapsed"));
+      });
+      locateBtn.addEventListener("click", () => {
+        if (locateCard.classList.contains("collapsed")) setLocateCollapsed(false);
+      });
+      const refreshLabel = () => setLocateCollapsed(locateCard.classList.contains("collapsed"));
+      document.querySelectorAll(".lang-switch button").forEach((b) => b.addEventListener("click", refreshLabel));
+      applyStaticLang();
+      refreshLabel();
+    })();
     if (refreshEtaBtn) refreshEtaBtn.addEventListener("click", manualRefreshEtas);
     if (clearRecentBtn) clearRecentBtn.addEventListener("click", clearRecentRoutes);
     renderRecentRoutes();
@@ -2463,7 +2659,48 @@
         }
         reserveSpace();
       }
+      // Route choice card (#routeChoiceCard) visibility rules:
+      // - Hidden on first load and when the route input is only tapped.
+      // - Shown once the user has entered at least one character of a bus number
+      //   (keypad, physical keyboard) or picked a route chip (suggestion/recent).
+      // - Hidden again when the entry becomes empty (all characters deleted or back).
+      // - The card's hide button hides it; it stays hidden until the entered
+      //   bus number changes, or the user picks a route chip.
+      let choiceUserEntered = false;
+      let choiceDismissed = false;
+      let choiceLastValue = String(routeInput.value || "");
+      function syncRouteChoiceCard() {
+        const card = document.getElementById("routeChoiceCard");
+        if (!card) return;
+        const value = String(routeInput.value || "").trim();
+        if (value !== choiceLastValue.trim()) {
+          choiceDismissed = false; // bus number changed: allow the card again
+          choiceLastValue = value;
+        }
+        const show = choiceUserEntered && value.length > 0 && !choiceDismissed;
+        card.hidden = !show;
+      }
+      function noteRouteEntryEdited() {
+        choiceUserEntered = true;
+        syncRouteChoiceCard();
+      }
+      function showRouteChoiceCard() {
+        // Called when a route chip is chosen (suggestion or recent search).
+        choiceUserEntered = true;
+        choiceDismissed = false;
+        syncRouteChoiceCard();
+      }
+      window.__showRouteChoiceCard = showRouteChoiceCard;
+      const hideRouteChoiceBtn = document.getElementById("hideRouteChoiceBtn");
+      if (hideRouteChoiceBtn) {
+        hideRouteChoiceBtn.addEventListener("click", () => {
+          choiceDismissed = true;
+          choiceLastValue = String(routeInput.value || "");
+          syncRouteChoiceCard();
+        });
+      }
       function openKeypad() {
+        syncRouteChoiceCard();
         if (!isOpen()) {
           freshEntry = true; // first key replaces the confirmed route
           // While entering, list matches for the shown route (or the starting list).
@@ -2535,6 +2772,7 @@
           valueDesc.set.call(this, v);
           freshEntry = true;
           syncDisplay();
+          syncRouteChoiceCard();
         }
       });
 
@@ -2542,7 +2780,7 @@
         renderSuggestions(uniqueSuggestions(routeInput.value));
       }
 
-      routeInput.addEventListener("kp-sync", syncDisplay);
+      routeInput.addEventListener("kp-sync", () => { syncDisplay(); syncRouteChoiceCard(); });
       function pressKey(ch) {
         window.__routeKeypadTouched = true;
         const current = freshEntry ? "" : String(routeInput.value || "");
@@ -2550,6 +2788,7 @@
         valueDesc.set.call(routeInput, (current + ch).toUpperCase());
         freshEntry = false;
         syncDisplay();
+        noteRouteEntryEdited();
         refreshSuggestions();
       }
 
@@ -2559,6 +2798,7 @@
         valueDesc.set.call(routeInput, current.slice(0, -1));
         freshEntry = false;
         syncDisplay();
+        noteRouteEntryEdited();
         refreshSuggestions();
       }
 
@@ -2568,6 +2808,7 @@
         valueDesc.set.call(routeInput, "");
         freshEntry = false;
         syncDisplay();
+        noteRouteEntryEdited();
         refreshSuggestions();
         lettersBox.scrollTo({ top: 0 });
         updateLetterArrows();
@@ -2579,6 +2820,7 @@
         if (btn.dataset.key) pressKey(btn.dataset.key);
         else if (btn.dataset.action === "delete") pressDelete();
         else if (btn.dataset.action === "back") pressBack();
+        else if (btn.dataset.action === "hide-keypad") closeKeypad();
       });
 
       // Physical keyboard still works on computers.
@@ -2594,6 +2836,7 @@
 
       syncDisplay();
       setKeypadOpen(false);
+      syncRouteChoiceCard();
     })();
 
     // Hide the keypad once the input is confirmed: a matching route, a recent
@@ -2620,6 +2863,9 @@
         if (first) chooseRouteEntry(first);
       }
     });
+
+    // Preload KMB/LWB stop locations (cached after the first visit) while routes load.
+    ensureKmbStopIndex().catch(() => {});
 
     (async function start() {
       etaStatus.textContent = t("loadingRoutes");
@@ -2655,6 +2901,7 @@
       ensureNlbStopIndex().catch(() => {});
       ensureCtbStopIndex().catch(() => {});
 
+      ensureKmbStopIndex().catch(() => {});
       routeInput.value = DEFAULTS.route;
       selected.stopId = DEFAULTS.stopId;
       const first = routeCatalog.find((item) => item.op === "KMB" && item.route === DEFAULTS.route && item.bound === DEFAULTS.bound && String(item.serviceType) === DEFAULTS.serviceType);

@@ -1,0 +1,10 @@
+{
+  "name": "This Stop · 呢個站",
+  "short_name": "This Stop",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f3ee",
+  "theme_color": "#f4f1ea",
+  "lang": "zh-Hant"
+}
