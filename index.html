@@ -511,7 +511,103 @@
     }
     .eta-group-head > div:first-child { display: flex; flex-wrap: wrap; align-items: center; row-gap: 4px; min-width: 0; }
     .eta-dest { flex-basis: 100%; }
+    /* On-screen route keypad (fixed at the bottom) */
+    .route-display {
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      padding: 6px 16px;
+      border: 1.5px solid var(--line-strong);
+      border-radius: 12px;
+      background: #fff;
+    }
+    .route-display-text {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: var(--ink);
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+    }
+    .route-display-text:empty { display: none; }
+    .route-display-hint { color: #8a929c; font-size: 17px; }
+    .route-display-text:not(:empty) + .route-display-hint { display: none; }
+    .route-keypad {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 500;
+      background: #cfd8e3;
+      border-top: 1px solid #bcc8d6;
+      padding: 8px 8px calc(8px + var(--safe-bottom));
+      box-shadow: 0 -4px 14px rgba(22, 32, 43, 0.10);
+    }
+    html:not(.unlocked) .route-keypad { display: none; }
+    /* Keypad is shown only while a route is being entered. */
+    html.unlocked .route-keypad:not(.kp-open) { display: none; }
+    .route-display { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .route-display.kp-editing { border-color: #2f6fd6; box-shadow: 0 0 0 3px rgba(47, 111, 214, 0.18); }
+    .kp-inner {
+      max-width: 560px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      gap: 8px;
+    }
+    .kp-digits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start; }
+    .kp-letters-col { display: grid; grid-template-rows: 30px auto 30px; gap: 4px; }
+    .kp-letters {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-rows: 52px;
+      gap: 8px;
+      height: calc(4 * 52px + 3 * 8px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scroll-snap-type: y mandatory;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .kp-letters::-webkit-scrollbar { display: none; }
+    .kp-key {
+      min-height: 52px;
+      min-width: 44px;
+      padding: 0;
+      border: 0;
+      border-radius: 14px;
+      background: #fff;
+      color: #1d2430;
+      box-shadow: 0 1px 2px rgba(22, 32, 43, 0.14);
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.1s ease, transform 0.05s ease;
+    }
+    .kp-digit { font-size: 26px; font-weight: 600; }
+    .kp-letter { font-size: 24px; font-weight: 600; scroll-snap-align: start; }
+    .kp-key:active { background: #e6edf4; transform: scale(0.97); }
+    .kp-action svg { width: 30px; height: 30px; color: #2b3440; }
+    .kp-arrow {
+      border: 0;
+      background: transparent;
+      color: #2b3440;
+      min-height: 30px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      border-radius: 10px;
+    }
+    .kp-arrow svg { width: 26px; height: 26px; }
+    .kp-arrow:disabled { opacity: 0.3; cursor: default; }
+    body { padding-bottom: calc(var(--kp-space, 0px)); }
   </style>
+
 
   <script>
     try {
@@ -566,8 +662,12 @@
     </div>
     <div class="card search-card">
     <div class="field">
-      <label for="routeInput" data-i18n="route">路線</label>
-      <input id="routeInput" type="search" enterkeyhint="search" autocapitalize="characters" data-i18n-placeholder="routePlaceholder" placeholder="輸入路線，例如 1 或 K12" autocomplete="off" />
+      <label id="routeLabel" data-i18n="route">路線</label>
+      <div id="routeDisplay" class="route-display" role="button" tabindex="0" aria-live="polite" aria-labelledby="routeLabel" aria-controls="routeKeypad" aria-expanded="false">
+        <input id="routeInput" type="hidden" />
+        <span id="routeDisplayText" class="route-display-text"></span>
+        <span id="routeDisplayHint" class="route-display-hint" data-i18n="routeHint">輸入路線號碼</span>
+      </div>
       <div id="routeSuggestions" class="suggestions" style="margin-top:8px"></div>
     </div>
     <div id="recentBox" class="recent" hidden>
@@ -603,6 +703,37 @@
       <div id="etaList"></div>
     </section>
   </main>
+  <div id="routeKeypad" class="route-keypad" role="group" aria-labelledby="routeLabel">
+    <div class="kp-inner">
+      <div class="kp-digits">
+        <button type="button" class="kp-key kp-digit" data-key="1">1</button>
+        <button type="button" class="kp-key kp-digit" data-key="2">2</button>
+        <button type="button" class="kp-key kp-digit" data-key="3">3</button>
+        <button type="button" class="kp-key kp-digit" data-key="4">4</button>
+        <button type="button" class="kp-key kp-digit" data-key="5">5</button>
+        <button type="button" class="kp-key kp-digit" data-key="6">6</button>
+        <button type="button" class="kp-key kp-digit" data-key="7">7</button>
+        <button type="button" class="kp-key kp-digit" data-key="8">8</button>
+        <button type="button" class="kp-key kp-digit" data-key="9">9</button>
+        <button type="button" class="kp-key kp-action kp-delete" data-action="delete" data-i18n-aria="keyDelete" aria-label="刪除">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.8 8.8l6.4 6.4M15.2 8.8l-6.4 6.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+        <button type="button" class="kp-key kp-digit" data-key="0">0</button>
+        <button type="button" class="kp-key kp-action kp-back" data-action="back" data-i18n-aria="keyBack" aria-label="清除並返回">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 12H8.4M11.6 8.6L8.2 12l3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div class="kp-letters-col">
+        <button type="button" class="kp-arrow" id="kpLettersUp" data-i18n-aria="lettersUp" aria-label="較前的字母">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="kp-letters" id="kpLetters"></div>
+        <button type="button" class="kp-arrow" id="kpLettersDown" data-i18n-aria="lettersDown" aria-label="更多字母">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
   <footer id="footerCredit" data-i18n="footer">到站時間及車站位置來自香港特別行政區政府 DATA.GOV.HK 上運輸署的官方開放數據（九巴／龍運、城巴、嶼巴及綠色專線小巴），大約每分鐘更新。地圖圖磚 © Esri。這不是政府或巴士公司的官方應用程式。</footer>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
@@ -667,6 +798,11 @@
         locate: "Use my location",
         route: "Route",
         routePlaceholder: "Type a route, e.g. 1 or K12",
+        routeHint: "Enter route number",
+        keyDelete: "Delete last character",
+        keyBack: "Clear route and show all routes",
+        lettersUp: "Previous letters",
+        lettersDown: "More letters",
         direction: "Direction",
         stop: "Stop",
         chooseStop: "Choose a stop",
@@ -746,6 +882,11 @@
         locate: "使用我的位置",
         route: "路線",
         routePlaceholder: "輸入路線，例如 1 或 K12",
+        routeHint: "輸入路線號碼",
+        keyDelete: "刪除最後一個字元",
+        keyBack: "清除路線並顯示所有路線",
+        lettersUp: "較前的字母",
+        lettersDown: "更多字母",
         direction: "方向",
         stop: "車站",
         chooseStop: "選擇車站",
@@ -847,6 +988,9 @@
       document.documentElement.lang = currentLang === "zh" ? "zh-Hant" : "en";
       document.querySelectorAll("[data-i18n]").forEach(function (el) {
         el.textContent = t(el.getAttribute("data-i18n"));
+      });
+      document.querySelectorAll("[data-i18n-aria]").forEach(function (el) {
+        el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria")));
       });
       document.querySelectorAll("[data-i18n-placeholder]").forEach(function (el) {
         el.setAttribute("placeholder", t(el.getAttribute("data-i18n-placeholder")));
@@ -2290,6 +2434,183 @@
     if (refreshEtaBtn) refreshEtaBtn.addEventListener("click", manualRefreshEtas);
     if (clearRecentBtn) clearRecentBtn.addEventListener("click", clearRecentRoutes);
     renderRecentRoutes();
+    // ---- On-screen route keypad (fixed at the bottom) ----
+    (function setupRouteKeypad() {
+      const keypad = document.getElementById("routeKeypad");
+      const displayText = document.getElementById("routeDisplayText");
+      const lettersBox = document.getElementById("kpLetters");
+      const upBtn = document.getElementById("kpLettersUp");
+      const downBtn = document.getElementById("kpLettersDown");
+      if (!keypad || !displayText || !lettersBox || !routeInput) return;
+      const MAX_LEN = 6;
+      // Letters that appear in the official KMB/LWB, Citybus, NLB and GMB route lists.
+      // The first eight follow the reference layout; the rest follow in A-Z order.
+      const REFERENCE_LETTERS = ["A", "B", "C", "E", "H", "K", "N", "P"];
+      const ROUTE_LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H", "K", "M", "N", "O", "P", "R", "S", "T", "W", "X"];
+      const LETTER_ORDER = REFERENCE_LETTERS.concat(ROUTE_LETTERS.filter((l) => !REFERENCE_LETTERS.includes(l)).sort());
+      // When true, the next digit/letter starts a new entry (replaces what is shown).
+      let freshEntry = true;
+      const routeDisplay = document.getElementById("routeDisplay");
+
+      function isOpen() {
+        return keypad.classList.contains("kp-open");
+      }
+      function setKeypadOpen(open) {
+        keypad.classList.toggle("kp-open", !!open);
+        if (routeDisplay) {
+          routeDisplay.classList.toggle("kp-editing", !!open);
+          routeDisplay.setAttribute("aria-expanded", open ? "true" : "false");
+        }
+        reserveSpace();
+      }
+      function openKeypad() {
+        if (!isOpen()) {
+          freshEntry = true; // first key replaces the confirmed route
+          // While entering, list matches for the shown route (or the starting list).
+          if (routeCatalog && routeCatalog.length) refreshSuggestionsSafe();
+          setKeypadOpen(true);
+          try { if (routeDisplay) routeDisplay.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {}
+        }
+      }
+      function refreshSuggestionsSafe() {
+        const q = String(routeInput.value || "");
+        renderSuggestions(uniqueSuggestions(q));
+      }
+      function closeKeypad() {
+        setKeypadOpen(false);
+      }
+      window.__routeKeypadClose = closeKeypad;
+
+      if (routeDisplay) {
+        routeDisplay.addEventListener("click", openKeypad);
+        routeDisplay.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); openKeypad(); }
+        });
+      }
+
+      LETTER_ORDER.forEach((letter) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "kp-key kp-letter";
+        btn.dataset.key = letter;
+        btn.textContent = letter;
+        lettersBox.appendChild(btn);
+      });
+
+      function updateLetterArrows() {
+        const max = lettersBox.scrollHeight - lettersBox.clientHeight;
+        if (upBtn) upBtn.disabled = lettersBox.scrollTop <= 2;
+        if (downBtn) downBtn.disabled = lettersBox.scrollTop >= max - 2;
+      }
+      function scrollLetters(direction) {
+        const rowStep = 60 * 2; // two rows of letters per tap
+        lettersBox.scrollBy({ top: direction * rowStep, behavior: "smooth" });
+        setTimeout(updateLetterArrows, 350);
+      }
+      if (upBtn) upBtn.addEventListener("click", () => scrollLetters(-1));
+      if (downBtn) downBtn.addEventListener("click", () => scrollLetters(1));
+      lettersBox.addEventListener("scroll", updateLetterArrows);
+      updateLetterArrows();
+
+      function syncDisplay() {
+        displayText.textContent = String(routeInput.value || "").toUpperCase();
+      }
+      function reserveSpace() {
+        const h = getComputedStyle(keypad).display === "none" ? 0 : keypad.getBoundingClientRect().height;
+        document.body.style.setProperty("--kp-space", Math.ceil(h + 12) + "px");
+      }
+      reserveSpace();
+      window.addEventListener("resize", reserveSpace);
+      if (window.MutationObserver) {
+        new MutationObserver(reserveSpace).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+      }
+
+      // Keep the display in step whenever existing code writes routeInput.value
+      // (choosing a suggestion, a recent chip, nearby stop, or the default route on load).
+      const valueDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+      Object.defineProperty(routeInput, "value", {
+        configurable: true,
+        get() { return valueDesc.get.call(this); },
+        set(v) {
+          valueDesc.set.call(this, v);
+          freshEntry = true;
+          syncDisplay();
+        }
+      });
+
+      function refreshSuggestions() {
+        renderSuggestions(uniqueSuggestions(routeInput.value));
+      }
+
+      routeInput.addEventListener("kp-sync", syncDisplay);
+      function pressKey(ch) {
+        window.__routeKeypadTouched = true;
+        const current = freshEntry ? "" : String(routeInput.value || "");
+        if (current.length >= MAX_LEN) return;
+        valueDesc.set.call(routeInput, (current + ch).toUpperCase());
+        freshEntry = false;
+        syncDisplay();
+        refreshSuggestions();
+      }
+
+      function pressDelete() {
+        window.__routeKeypadTouched = true;
+        const current = String(routeInput.value || "");
+        valueDesc.set.call(routeInput, current.slice(0, -1));
+        freshEntry = false;
+        syncDisplay();
+        refreshSuggestions();
+      }
+
+      // Back (circled left arrow): clear the entry and show the starting route list.
+      function pressBack() {
+        window.__routeKeypadTouched = true;
+        valueDesc.set.call(routeInput, "");
+        freshEntry = false;
+        syncDisplay();
+        refreshSuggestions();
+        lettersBox.scrollTo({ top: 0 });
+        updateLetterArrows();
+      }
+
+      keypad.addEventListener("click", (event) => {
+        const btn = event.target.closest("button");
+        if (!btn || !keypad.contains(btn)) return;
+        if (btn.dataset.key) pressKey(btn.dataset.key);
+        else if (btn.dataset.action === "delete") pressDelete();
+        else if (btn.dataset.action === "back") pressBack();
+      });
+
+      // Physical keyboard still works on computers.
+      document.addEventListener("keydown", (event) => {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        const tag = (event.target && event.target.tagName) || "";
+        if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+        if (!document.documentElement.classList.contains("unlocked")) return;
+        if (/^[a-z0-9]$/i.test(event.key)) { event.preventDefault(); openKeypad(); pressKey(event.key.toUpperCase()); }
+        else if (event.key === "Backspace") { event.preventDefault(); pressDelete(); }
+        else if (event.key === "Escape") { event.preventDefault(); pressBack(); }
+      });
+
+      syncDisplay();
+      setKeypadOpen(false);
+    })();
+
+    // Hide the keypad once the input is confirmed: a matching route, a recent
+    // route chip, Enter on a match, or a nearby stop.
+    function hideRouteKeypad() {
+      if (typeof window.__routeKeypadClose === "function") window.__routeKeypadClose();
+    }
+    [routeSuggestions, recentChips, nearbyStopsEl].forEach((box) => {
+      if (!box) return;
+      box.addEventListener("click", (event) => {
+        if (event.target.closest("button.chip")) hideRouteKeypad();
+      });
+    });
+    routeInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && uniqueSuggestions(routeInput.value)[0]) hideRouteKeypad();
+    });
+
     routeInput.addEventListener("input", () => {
       renderSuggestions(uniqueSuggestions(routeInput.value));
     });
@@ -2339,6 +2660,14 @@
       const first = routeCatalog.find((item) => item.op === "KMB" && item.route === DEFAULTS.route && item.bound === DEFAULTS.bound && String(item.serviceType) === DEFAULTS.serviceType);
       if (first) await chooseDirection(first);
       else renderSuggestions(uniqueSuggestions(""));
+      // Keypad version: start with an empty route display (placeholder shown)
+      // and the starting route list. The default route's arrivals stay loaded.
+      if (!window.__routeKeypadTouched) {
+        const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+        desc.set.call(routeInput, "");
+        routeInput.dispatchEvent(new Event("kp-sync"));
+        renderSuggestions(uniqueSuggestions(""));
+      }
     })();
   </script>
 </body>
